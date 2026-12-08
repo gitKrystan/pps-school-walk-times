@@ -44,7 +44,7 @@ If you find a bug, [open an issue](../../issues). I may or may not fix it, depen
 
 ## Other analyses
 
-PPS documents say that the district looked at how many students live within 1 mile and 1.5 miles of each school. The only method PPS has published uses a circle around each school. A circle measures straight-line distance. Freeways, rivers and rail lines make straight-line distance wrong for many homes. For example, a home across I-5 from a school can be inside the circle but far from the school on foot.
+PPS documents say that the district looked at how many students live within 1 mile and 1.5 miles of each school. For its walkability measure, the only method PPS has published uses a circle around each school. A circle measures straight-line distance. Freeways, rivers and rail lines make straight-line distance wrong for many homes. For example, a home across I-5 from a school can be inside the circle but far from the school on foot.
 
 PPS has probably also done a street-network analysis like this one, but it has not published one. If PPS publishes it, I will check it and update this map to match.
 
@@ -86,6 +86,23 @@ Then open <http://localhost:8000>.
 - People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
 - Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school.
 - Changes to dual language immersion (DLI) programs are not on the map yet. I may add them soon.
+
+## Figures in the notes to the school board
+
+In December 2026, notes to the PPS school board used figures from this map. To print those figures:
+
+```bash
+python3 scripts/notes_figures.py
+```
+
+It needs Python 3.9 or later and no other packages. It prints:
+
+1. The share of addresses within a 20-minute walk of the assigned school, by region.
+2. Walk and bike times for the current Rose City Park, Buckman, Creston and Vernon areas.
+3. How much of the Creston area is within 1 mile of Atkinson in a straight line, and how many of those addresses are more than a 20-minute walk away.
+4. How many Creston-area addresses are across SE Powell Boulevard from their school.
+
+The shares count OpenStreetMap street addresses, not students or homes. Figures that the notes cite from PPS documents are not in this script.
 
 ## Sources
 

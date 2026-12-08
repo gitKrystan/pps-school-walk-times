@@ -1,0 +1,162 @@
+"""Print the map-based figures in the notes to the PPS school board (Dec. 2026).
+
+Run from the repo root (Python 3.9+, no extra packages):
+
+    python3 scripts/notes_figures.py
+
+It reads the same data files as the map page and uses the same rules to pick a school.
+All shares count OpenStreetMap street addresses (addresses.txt), not students or homes.
+"Today" is today's schools and current boundaries. "Plan" is fall 2028 and proposed boundaries.
+"""
+import base64
+import json
+import re
+import statistics
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+load = lambda name: json.loads((ROOT / name).read_text(encoding='utf-8'))
+meta, bounds, extra = load('meta.json'), load('boundaries.json'), load('assigned_extra.json')
+grid = meta['grid']
+CELLS = grid['nr'] * grid['nc']
+SCHOOLS = {lv: meta['levels'][lv]['schools'] for lv in ('elem', 'middle')}
+LOTTERY = {'richmond', 'winterhaven', 'odyssey', 'mlc', 'davinci', 'access'}  # same list as index.html
+REGIONS = {'jr': 'Jefferson / Roosevelt', 'cf': 'Cleveland / Franklin',
+           'gm': 'Grant / McDaniel', 'wl': 'Wells / Lincoln'}
+
+# Addresses: one point per street and house number.
+addresses, streets = [], []
+for line in (ROOT / 'addresses.txt').read_text(encoding='utf-8').split('\n'):
+    street, packed = line.split('|')
+    lat = lon = 0
+    for part in packed.split(';'):
+        _, dlat, dlon = map(int, part.split(','))
+        lat, lon = lat + dlat, lon + dlon
+        addresses.append((45.43 + lat / 1e5, -122.88 + lon / 1e5))
+        streets.append(street)
+
+
+def grid_cell(lat, lon):
+    row = int((lat - grid['lat0']) // grid['dlat'])
+    col = int((lon - grid['lon0']) // grid['dlon'])
+    return row * grid['nc'] + col if 0 <= row < grid['nr'] and 0 <= col < grid['nc'] else None
+
+
+cells = [grid_cell(*a) for a in addresses]
+
+
+def in_polygon(lat, lon, rings):
+    inside = False
+    for ring in rings:
+        j = len(ring) - 1
+        for i in range(len(ring)):
+            (xi, yi), (xj, yj) = ring[i], ring[j]
+            if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
+                inside = not inside
+            j = i
+    return inside
+
+
+def areas(key):
+    """Name of the attendance area that holds each address, or None."""
+    polys = []
+    for name, rings, _ in bounds[key]:
+        xs = [p[0] for r in rings for p in r]
+        ys = [p[1] for r in rings for p in r]
+        polys.append((name, rings, min(xs), max(xs), min(ys), max(ys)))
+    return [next((n for n, rings, x0, x1, y0, y1 in polys
+                  if x0 <= lon <= x1 and y0 <= lat <= y1 and in_polygon(lat, lon, rings)), None)
+            for lat, lon in addresses]
+
+
+def school_index(level, area_name):
+    for i, s in enumerate(SCHOOLS[level]):
+        plain = re.sub(r'\s+K-8$', '', re.sub(r'\s*\(.*\)$', '', s['name']))
+        if area_name == plain or area_name.split('/')[0] == plain:
+            return i
+    return -1
+
+
+AREA = {(lv, when): areas(f'{lv}_{when}') for lv in SCHOOLS for when in ('current', 'proposed')}
+
+
+def minutes_to_assigned(level, mode, when):
+    """Per address: minutes to the assigned school. None if there is no time (very long trips)."""
+    k = meta['levels'][level]['k']
+    raw = base64.b64decode((ROOT / f'{level}_{mode}.txt').read_text())
+    order, times = raw[:CELLS * k], raw[CELLS * k:]
+    flat = extra[f'{level}_{mode}_{when}']
+    more = dict(zip(flat[::2], flat[1::2]))
+    is_open = {s['id']: bool(s['on']) if when == 'proposed' else s['id'] not in LOTTERY
+               for s in SCHOOLS[level]}
+    out = []
+    for c, name in zip(cells, AREA[level, when]):
+        school = school_index(level, name) if name else -1
+        half = None
+        if c is not None and school >= 0 and is_open[SCHOOLS[level][school]['id']]:
+            for j in range(k):
+                if order[c * k + j] == school:
+                    half = times[c * k + j]
+                    break
+            else:
+                half = more.get(c)
+        out.append(None if half is None else half / 2)
+    return out
+
+
+T = {(lv, mode, when): minutes_to_assigned(lv, mode, when)
+     for lv in SCHOOLS for mode in ('walk', 'bike') for when in ('current', 'proposed')}
+
+
+def share(times, who, limit=20):
+    return 100 * sum(times[i] is not None and times[i] <= limit for i in who) / len(who)
+
+
+def median(times, who):
+    value = statistics.median_high(float('inf') if times[i] is None else times[i] for i in who)
+    return 'more than 75' if value > 75 else f'{value:g}'
+
+
+def area(level, name):
+    return [i for i, n in enumerate(AREA[level, 'current']) if n == name]
+
+
+print('1. Share of addresses within a 20-minute walk of the assigned school (today -> plan)')
+# Each address belongs to the region of its CURRENT elementary school, for both grade levels.
+region = [SCHOOLS['elem'][school_index('elem', n)]['region'] if n else None
+          for n in AREA['elem', 'current']]
+for code, label in [*REGIONS.items(), (None, 'District')]:
+    who = [i for i, r in enumerate(region) if r and code in (None, r)]
+    cols = [f"{share(T[lv, 'walk', 'current'], who):.0f}% -> {share(T[lv, 'walk', 'proposed'], who):.0f}%"
+            for lv in ('elem', 'middle')]
+    print(f'   {label:22s} K-5 {cols[0]:12s} 6-8 {cols[1]}')
+
+print('\n2. Current attendance areas (today -> plan)')
+for level, name, mode in [('elem', 'Rose City Park', 'walk'), ('elem', 'Buckman', 'walk'),
+                          ('elem', 'Creston', 'walk'), ('middle', 'Vernon', 'walk'),
+                          ('middle', 'Vernon', 'bike')]:
+    who = area(level, name)
+    now, plan = T[level, mode, 'current'], T[level, mode, 'proposed']
+    grades = 'K-5' if level == 'elem' else '6-8'
+    print(f'   {name} {grades} {mode}: median {median(now, who)} -> {median(plan, who)} min; '
+          f'within 20 min {share(now, who):.0f}% -> {share(plan, who):.0f}%')
+
+print('\n3. Current Creston K-5 area and the 1-mile radius around Atkinson')
+creston = area('elem', 'Creston')
+by_id = {s['id']: s for s in SCHOOLS['elem']}
+atkinson = by_id['atkinson']
+inside = [i for i in creston
+          if ((69.05 * (addresses[i][0] - atkinson['lat'])) ** 2
+              + (48.5 * (addresses[i][1] - atkinson['lon'])) ** 2) ** 0.5 <= 1]  # miles
+plan = T['elem', 'walk', 'proposed']
+print(f'   inside the radius: {100 * len(inside) / len(creston):.0f}%')
+print(f'   of those, more than a 20-minute walk: {100 - share(plan, inside):.0f}%')
+
+print('\n4. Current Creston K-5 area and SE Powell Boulevard')
+# Powell is nearly straight here, so its position is the middle latitude of its own addresses.
+powell = statistics.median(a[0] for a, s in zip(addresses, streets)
+                           if s == 'Southeast Powell Boulevard' and -122.63 < a[1] < -122.59)
+assert by_id['creston']['lat'] < powell < atkinson['lat'], 'expected Creston south, Atkinson north'
+north = sum(addresses[i][0] > powell for i in creston)
+print(f'   across Powell from Creston today: {north:,}')
+print(f'   across Powell from Atkinson in the plan: {len(creston) - north:,}')
