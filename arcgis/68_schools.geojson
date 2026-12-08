@@ -30,8 +30,6 @@
 { "type": "Feature", "properties": { "id": "faubion", "name": "Faubion", "category": "closing", "default_on": 0, "note": "6-8 program closes 2027 → Ockley Green" }, "geometry": { "type": "Point", "coordinates": [ -122.63413, 45.57092 ] } },
 { "type": "Feature", "properties": { "id": "vernon", "name": "Vernon", "category": "closing", "default_on": 0, "note": "6-8 program closes 2027 → Harriet Tubman" }, "geometry": { "type": "Point", "coordinates": [ -122.64384, 45.56212 ] } },
 { "type": "Feature", "properties": { "id": "chavez", "name": "César Chávez", "category": "closing", "default_on": 0, "note": "6-8 program closes 2027 → George" }, "geometry": { "type": "Point", "coordinates": [ -122.71961, 45.58504 ] } },
-{ "type": "Feature", "properties": { "id": "bridger", "name": "Bridger", "category": "closing", "default_on": 0, "note": "6-8 program closes 2028 → Harrison Park" }, "geometry": { "type": "Point", "coordinates": [ -122.58307, 45.51026 ] } },
-{ "type": "Feature", "properties": { "id": "creston", "name": "Creston", "category": "closing", "default_on": 0, "note": "School closes 2027" }, "geometry": { "type": "Point", "coordinates": [ -122.61412, 45.49579 ] } },
-{ "type": "Feature", "properties": { "id": "marysville", "name": "Marysville", "category": "closing", "default_on": 0, "note": "School closes 2028" }, "geometry": { "type": "Point", "coordinates": [ -122.58347, 45.48753 ] } }
+{ "type": "Feature", "properties": { "id": "bridger", "name": "Bridger", "category": "closing", "default_on": 0, "note": "6-8 program closes 2028 → Harrison Park" }, "geometry": { "type": "Point", "coordinates": [ -122.58307, 45.51026 ] } }
 ]
 }

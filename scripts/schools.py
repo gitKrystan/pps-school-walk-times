@@ -97,9 +97,12 @@ LOSING_68 = [
  ("vernon","Vernon",45.56212,-122.64384,0,"6-8 program closes 2027 → Harriet Tubman"),
  ("chavez","César Chávez",45.58504,-122.71961,0,"6-8 program closes 2027 → George"),
  ("bridger","Bridger",45.51026,-122.58307,0,"6-8 program closes 2028 → Harrison Park"),
- ("creston","Creston",45.49579,-122.61412,0,"School closes 2027"),
- ("marysville","Marysville",45.48753,-122.58347,0,"School closes 2028"),
+ ("creston","Creston",45.49579,-122.61412,0,"K-5 only; not a 6-8 school"),
+ ("marysville","Marysville",45.48753,-122.58347,0,"K-5 only; not a 6-8 school"),
 ]
+# Creston and Marysville are K-5 schools (no grades 6-8 attendance area). Their grades 6-8 rows stay above only so the
+# school order and the link codes do not change; the travel-time files and the map leave them out at this level.
+NOT_68 = {"creston","marysville"}
 LOTTERY = {"chavez","richmond","winterhaven","odyssey","mlc","access","davinci"}
 def levels():
     def tag(rows, cat):

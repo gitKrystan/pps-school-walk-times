@@ -1,5 +1,6 @@
 """ArcGIS-friendly exports: dissolved closest-school areas and minute bands (default schools on)."""
 import json, sys, numpy as np, geopandas as gpd
+sys.path.insert(0, '.'); from schools import NOT_68
 from shapely.geometry import box
 OUT = sys.argv[1]
 meta = json.load(open(f'{sys.argv[2]}/meta.json')); g = meta['grid']
@@ -25,6 +26,6 @@ for lv, L in meta['levels'].items():
         bands['geometry'] = bands.geometry.simplify(0.00005)
         bands.sort_values('band').to_file(f'{OUT}/{lv}_{mode}_minute_bands.geojson', driver='GeoJSON')
         print(lv, mode, len(reg), 'areas', len(bands), 'bands', flush=True)
-    pts = gpd.GeoDataFrame([{k: s[k] for k in ('id', 'name', 'cat', 'on', 'note')} for s in S],
-                           geometry=gpd.points_from_xy([s['lon'] for s in S], [s['lat'] for s in S]), crs=4326)
+    pts = gpd.GeoDataFrame([{k: s[k] for k in ('id', 'name', 'cat', 'on', 'note')} for s in S if not (lv == 'middle' and s['id'] in NOT_68)],
+                           geometry=gpd.points_from_xy([s['lon'] for s in S if not (lv == 'middle' and s['id'] in NOT_68)], [s['lat'] for s in S if not (lv == 'middle' and s['id'] in NOT_68)]), crs=4326)
     pts.rename(columns={'cat': 'category', 'on': 'default_on'}).to_file(f'{OUT}/{lv}_schools.geojson', driver='GeoJSON')

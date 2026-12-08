@@ -6,7 +6,7 @@ from shapely.prepared import prep
 from shapely.ops import unary_union
 sys.path.insert(0,'..'); sys.path.insert(0,'.')
 import analyze as A
-from schools import levels
+from schools import levels, NOT_68
 OUT=sys.argv[1]
 K={"elem":(5,3),"middle":(4,2)}   # (slots for default-on schools, slots for default-off)
 CUT={"walk":75*60,"bike":45*60}
@@ -113,10 +113,11 @@ for mode in ("walk","bike"):
             sec=np.where(kok,cache[key][ki]+kacc,np.inf).min(1); T[j]=sec
         full[(lv,mode)]=T
         on=np.array([s['on'] for s in S],bool); kon,koff=K[lv]
+        real=np.array([not(lv=='middle' and s['id'] in NOT_68) for s in S],bool)
         def top(mask,k):
             sub=np.where(mask[:,None],T,np.inf); o=np.argsort(sub,axis=0)[:k]; t=np.take_along_axis(sub,o,0)
             return o,t
-        o1,t1=top(on,kon); o2,t2=top(~on,koff)
+        o1,t1=top(on&real,kon); o2,t2=top(~on&real,koff)
         o=np.vstack([o1,o2]).T; t=np.vstack([t1,t2]).T
         half=np.where(np.isfinite(t),np.minimum(np.round(t/30),254),255).astype(np.uint8)
         o=np.where(half==255,255,o).astype(np.uint8)

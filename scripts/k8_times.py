@@ -4,8 +4,9 @@ Output: base64 of gzip of uint8 rows (one row per K-8, in the order of meta.json
 each value a half-minute count (255 = not reachable within the cutoff). Same format as dli_times.py."""
 import sys, json, gzip, base64, numpy as np
 full, site = sys.argv[1], sys.argv[2]
-# Schools that teach K-8 in at least one scenario (Odyssey is hidden on the map; ACCESS is a TAG program by application)
-K8 = ['astor','skyline','winterhaven','mlc','cleary','laurelhurst','sunnyside','faubion','vernon','chavez','bridger','creston','marysville']
+# Schools that teach K-8 in at least one scenario (Odyssey is hidden on the map; ACCESS is a TAG program by application).
+# Creston and Marysville are K-5, not K-8.
+K8 = ['astor','skyline','winterhaven','mlc','cleary','laurelhurst','sunnyside','faubion','vernon','chavez','bridger']
 z = np.load(full)
 meta = json.load(open(f'{site}/meta.json'))
 order = [s['id'] for s in meta['levels']['middle']['schools']]

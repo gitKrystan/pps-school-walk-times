@@ -234,13 +234,13 @@ const E27=['cleary','laurelhurst','sunnyside','faubion','vernon','chavez'];
 const TAGS={elem:{},middle:{}};
 C27.forEach(i=>TAGS.elem[i]=['Closes 2027','close']);C28.forEach(i=>TAGS.elem[i]=['Closes 2028','close']);
 ['cleary','laurelhurst','sunnyside','faubion','vernon'].forEach(i=>TAGS.elem[i]=['6–8 ends 2027','change']);TAGS.elem.bridger=['6–8 ends 2028','change'];TAGS.elem.chavez=['Immersion only from 2027','change'];
-E27.forEach(i=>TAGS.middle[i]=['6–8 ends 2027','close']);TAGS.middle.bridger=['6–8 ends 2028','close'];TAGS.middle.creston=['Closes 2027','close'];TAGS.middle.marysville=['Closes 2028','close'];
+E27.forEach(i=>TAGS.middle[i]=['6–8 ends 2027','close']);TAGS.middle.bridger=['6–8 ends 2028','close'];
 for(const lv of ['elem','middle'])for(const[k,v]of Object.entries(LOT))TAGS[lv][k]=[v,'lottery'];
 const SCN={today:'All schools that are open today. Lottery schools are off because they do not have a neighborhood boundary.',
  p27:'Beach, Buckman, Creston, Peninsula and Sabin are closed. Six K-8s no longer have grades 6–8. Beverly Cleary K-5 is in the Irvington building.',
  p28:'The full plan. Irvington, Lewis, Marysville, Rose City Park and Woodmere also close. Bridger no longer has grades 6–8.'};
-function preset(name,lv){const o={};M.levels[lv].schools.forEach(s=>o[s.id]=name==='p28'?!!s.on:!LOT[s.id]);
- if(name==='p27'){if(lv==='elem'){[...C27,'chavez','cleary'].forEach(i=>o[i]=false);o.irvington=true}else{[...E27,'creston'].forEach(i=>o[i]=false)}}
+function preset(name,lv){const o={};M.levels[lv].schools.forEach(s=>o[s.id]=!HIDE[s.id]&&(name==='p28'?!!s.on:!LOT[s.id]));
+ if(name==='p27'){if(lv==='elem'){[...C27,'chavez','cleary'].forEach(i=>o[i]=false);o.irvington=true}else{E27.forEach(i=>o[i]=false)}}
  return o}
 function which(){for(const n of ['today','p27','p28']){if(['elem','middle'].every(lv=>{const p=preset(n,lv),d=dliPreset(n,lv);return Object.keys(p).every(k=>!!S.on[lv][k]===p[k])&&Object.keys(d).every(k=>!!S.don[lv][k]===d[k])}))return n}return null}
 function applyPreset(n){LASTSC=n;for(const lv of ['elem','middle']){S.on[lv]=preset(n,lv);S.don[lv]=dliPreset(n,lv)}}
@@ -476,6 +476,8 @@ async function start(){
  const st=$('load');let got=0;const tick=()=>{st.textContent=`Loading map data… ${++got} of 7`};
  const [m,b]=await Promise.all([fetch('meta.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('basemap.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('boundaries.json').then(r=>r.json()).then(x=>(tick(),x))]).then(([a,b,c])=>(BD=c,[a,b]));
  fetch('assigned_extra.json').then(r=>r.json()).then(x=>{EXR=x;for(const k in EXM)delete EXM[k];if(ASGON()&&LAST)render()}).catch(()=>{});M=m;B=b;
+ // Creston and Marysville are K-5 schools: their grades 6-8 entries stay in meta.json only so school order and link codes do not change
+ for(const s of M.levels.middle.schools)if(s.id==='creston'||s.id==='marysville'){s.id='_'+s.id;HIDE[s.id]=1}
  const N=M.grid.nr*M.grid.nc;
  await Promise.all(['elem','middle'].flatMap(lv=>['walk','bike'].map(async md=>{const u=await getBin(`${lv}_${md}.txt`);tick();const k=M.levels[lv].k;data[lv+'_'+md]={k,o:u.subarray(0,N*k),t:u.subarray(N*k)}})));
  applyPreset('p28');
