@@ -34,6 +34,7 @@ wet=prep(unary_union(w.geometry.values).buffer(0))
 is_wet=np.array([wet.contains(Point(x,y)) for x,y in zip(clon,clat)])
 print('grid',nr,nc,'wet',is_wet.sum(),flush=True)
 L=levels()
+if "--kid" in sys.argv: A.KID_NOLANE=True; L={"elem":L["elem"]}
 _B=json.load(open('out/basemap.json'))
 FWY=shapely.STRtree([LineString(p) for c,n,p in _B['roads'] if c in (4,5) and len(p)>1])
 print('freeway barrier lines',len(FWY.geometries),flush=True)
@@ -48,7 +49,7 @@ def snap(tree,ny,nx_,plat,plon,k=12):
 meta={"grid":dict(lat0=lat0,lon0=lon0,dlat=dlat,dlon=dlon,nr=nr,nc=nc),"levels":{}}
 for lv in L: meta["levels"][lv]={"schools":L[lv],"k":sum(K[lv])}
 full={}
-for mode in ("walk","bike"):
+for mode in (("bike",) if A.KID_NOLANE else ("walk","bike")):
     G=build(mode); R=G.reverse(copy=False)
     ids=list(G.nodes); ny=np.array([G.nodes[n]['y'] for n in ids]); nx_=np.array([G.nodes[n]['x'] for n in ids])
     tree=BallTree(A.m_xy(ny,nx_),metric='haversine')
@@ -79,5 +80,5 @@ for mode in ("walk","bike"):
         o=np.where(half==255,255,o).astype(np.uint8)
         with open(f'{OUT}/{lv}_{mode}.bin','wb') as f: f.write(o.tobytes()); f.write(half.tobytes())
         print(mode,lv,'cells reachable',int((half[:,0]<255).sum()),flush=True)
-json.dump(meta,open(f'{OUT}/meta_raw.json','w'),ensure_ascii=False,separators=(',',':'))
-np.savez_compressed('full_times.npz',**{f'{a}_{b}':v for (a,b),v in full.items()})
+if not A.KID_NOLANE: json.dump(meta,open(f'{OUT}/meta_raw.json','w'),ensure_ascii=False,separators=(',',':'))
+np.savez_compressed('full_times_kid.npz' if A.KID_NOLANE else 'full_times.npz',**{f'{a}_{b}':v for (a,b),v in full.items()})

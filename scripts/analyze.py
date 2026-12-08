@@ -13,6 +13,7 @@ ROAD_RANK = {"residential":1,"unclassified":1,"living_street":1,"service":0,
 PEN = {"walk": {4:(45,50,90),3:(35,35,60),2:(20,15,25)},
        "bike": {4:(40,45,75),3:(30,30,50),2:(15,10,15)}}
 WALK_KMH, BIKE_KMH = 4.5, 14.0
+KID_NOLANE = False  # K-5 bike: walk the bike on busy streets with no bike lane
 
 def first(v):
     return v[0] if isinstance(v, list) else v
@@ -68,7 +69,7 @@ def build(mode):
             r = hw_rank(d)
             has_lane = any(str(d.get(t, "no")) not in ("no", "None", "nan", "separate") for t in
                            ("cycleway","cycleway:left","cycleway:right","cycleway:both"))
-            if r >= 3: s = (12 if has_lane else 9) / 3.6
+            if r >= 3: s = (12 if has_lane else (WALK_KMH if KID_NOLANE else 9)) / 3.6
             elif "footway" in hs or "pedestrian" in hs: s = 8 / 3.6
             elif "path" in hs or "cycleway" in hs: s = 13 / 3.6
         t = L / s

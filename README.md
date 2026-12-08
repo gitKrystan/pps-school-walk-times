@@ -76,7 +76,7 @@ Then open <http://localhost:8000>.
 ## Assumptions for this analysis
 
 - The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx).
-- Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on quiet streets, 8 mph on paths, 7.5 mph on busy streets with a bike lane, and 5.6 mph on busy streets without a bike lane.
+- Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on quiet streets, 8 mph on paths and 7.5 mph on busy streets with a bike lane. On busy streets without a bike lane, K–5 students are assumed to walk their bikes on the sidewalk at walking speed. Middle school students are assumed to ride there at 5.6 mph.
 - Crossing a busy street is assumed to add time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
 - Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of a freeway.
 - People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
@@ -97,7 +97,7 @@ Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 
 
 1. `scripts/download.py` fetches the walk and bike networks, water and parks.
 2. `scripts/basemap_city.py` builds the basemap, including freeway and ramp lines used as barriers.
-3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times.
+3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times. Run it again with `--kid` to write the K-5 bike times, where students walk their bikes on busy streets without a bike lane.
 4. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
 5. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
 
