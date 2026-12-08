@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>School Walk Times</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:search" content="An interactive map of walking and biking times to Portland Public Schools elementary and middle schools after the district's 2026 “rightsizing” school closure plan. Switch between a travel-time heat map and a closest-school map with boundary lines, set a minute limit, toggle schools including closing and lottery schools, and click any spot to see times to each school. Similar to an isochrone or travel-time map, with extra delay for crossing busy streets.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -309,10 +310,10 @@ async function start(){
  const [m,b]=await Promise.all([fetch('meta.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('basemap.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('boundaries.json').then(r=>r.json()).then(x=>(tick(),x))]).then(([a,b,c])=>(BD=c,[a,b]));M=m;B=b;
  const N=M.grid.nr*M.grid.nc;
  await Promise.all(['elem','middle'].flatMap(lv=>['walk','bike'].map(async md=>{const u=await getBin(`${lv}_${md}.txt`);tick();const k=M.levels[lv].k;data[lv+'_'+md]={k,o:u.subarray(0,N*k),t:u.subarray(N*k)}})));
- applyPreset('today');
+ applyPreset('p28');
  const saved=load(KEY,null);
  HASHOK=readHash(location.hash);
- if(!HASHOK&&saved){for(const lv of ['elem','middle'])Object.assign(S.on[lv],saved.on?.[lv]||{});for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
+ if(!HASHOK&&saved){for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===lastHash||WROTE.has(h))return;if(readHash(location.hash)){setBtn();list();refresh();restore(true)}});
  map=L.map('map',{preferCanvas:true,minZoom:10,maxZoom:18,zoomSnap:.05,zoomDelta:1}).setView([45.525,-122.665],12);
  [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});

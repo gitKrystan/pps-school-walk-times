@@ -1,10 +1,12 @@
 # How far is the walk to school? PPS 2026 “Rightsizing” School Closure Plan travel-time map
 
+![Fall 2028 plan, Northeast Portland: places within a 20-minute walk of a neighborhood K–5 school](thumb.jpg)
+
 An interactive map of walking and biking times to Portland Public Schools K–5 and 6–8 schools: today, and under the superintendent's 2026 “rightsizing” school closure plan (closures in fall 2027 and 2028, plus K-8s that become K-5).
 
 ## Try it
 
-**[Open the map](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq)**
+**[Open the map](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq)** (opens on the fall 2028 plan)
 
 Every setting is saved in the part of the link after the `#`, so you can share an exact view. Some examples:
 
