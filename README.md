@@ -25,14 +25,14 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
-- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes.
+- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school, and `r` draws 1-mile and 1.5-mile straight-line circles around open schools.
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
-- `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the whole district to the screen width.
+- `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the regions with changes in the full plan. A leading `n` on either number means it is negative (west of or south of the reference point).
 - `a-…`: optional. A pinned address, added when you search or click the map.
 
-The **Copy link** button builds these for you.
+The **Copy link to this view** button builds these for you.
 
 ## Is this AI slop? Why should I trust it?
 
