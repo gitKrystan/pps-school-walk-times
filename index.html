@@ -49,7 +49,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .sch button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:1px 4px;opacity:0;position:absolute;right:0;top:5px;background:var(--panel)}
 .sch:hover button,.sch button:focus-visible{opacity:1}.sch button:hover{color:var(--ink);text-decoration:underline}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}.acts{display:flex;gap:14px}
-.rg{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}.rg:hover,.rg:focus-visible{color:var(--ink)}
+.rg{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}.rg:hover,.rg:focus-visible{color:var(--ink)}.rg{display:flex;width:100%;align-items:baseline;gap:6px;padding:6px 0;margin:0;border-top:1px solid var(--line)}.rg:first-child{border-top:0}.rg .car{display:inline-block;width:10px;transition:transform .15s}.rg[aria-expanded=true] .car{transform:rotate(90deg)}.rg .rgn{margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:12px}.rgb .sch:first-child{border-top:0}.rgb{padding-bottom:6px}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .leaflet-container{font:inherit;background:var(--land)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--panel);color:var(--ink)}
@@ -157,7 +157,7 @@ a{color:var(--acc)}
 const BANDS={walk:[5,10,15,20,25,30,45,60],bike:[3,6,9,12,15,20,30,45]};
 const RAMP=['#0b6e4f','#3a9a5b','#86c06c','#d7d96a','#f0b54a','#e5763a','#c43d4b','#8e2a4f'];
 const ART='https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq';
-const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
+const HIDE={odyssey:1},OPEN=new Set();const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
 const C27=['beach','peninsula','sabin','creston','buckman'],C28=['irvington','rosecitypark','lewis','marysville','woodmere'];
 const RGN={cf:'Cleveland / Franklin',gm:'Grant / McDaniel',jr:'Jefferson / Roosevelt',wl:'Wells / Lincoln'},RGO=Object.keys(RGN);
 const E27=['cleary','laurelhurst','sunnyside','faubion','vernon','chavez'];
@@ -175,7 +175,7 @@ function preset(name,lv){const o={};M.levels[lv].schools.forEach(s=>o[s.id]=name
 function which(){for(const n of ['today','p27','p28']){if(['elem','middle'].every(lv=>{const p=preset(n,lv);return Object.keys(p).every(k=>!!S.on[lv][k]===p[k])}))return n}return null}
 function applyPreset(n){for(const lv of ['elem','middle'])S.on[lv]=preset(n,lv)}
 function bits(lv){const ss=M.levels[lv].schools;let h='';for(let i=0;i<ss.length;i+=4){let v=0;for(let j=0;j<4;j++)if(S.on[lv][ss[i+j]?.id])v|=1<<j;h+=v.toString(16)}return h}
-function unbits(lv,h){const ss=M.levels[lv].schools;ss.forEach((s,i)=>{const v=parseInt(h[i>>2]||'0',16);S.on[lv][s.id]=!!(v&(1<<(i&3)))})}
+function unbits(lv,h){const ss=M.levels[lv].schools;ss.forEach((s,i)=>{const v=parseInt(h[i>>2]||'0',16);S.on[lv][s.id]=!!(v&(1<<(i&3)))&&!HIDE[s.id]})}
 function diffs(base){const d=[];for(const lv of ['elem','middle']){const p=preset(base,lv);M.levels[lv].schools.forEach(s=>{if(!!S.on[lv][s.id]!==p[s.id])d.push(s.code.toString(36).padStart(2,'0'))})}return d}
 function hashOf(){let base='today',best=null;for(const n of ['today','p27','p28']){const d=diffs(n);if(!best||d.length<best.length){best=d;base=n}}
  return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+viewHash()+homeHash()}
@@ -192,7 +192,7 @@ function readHash(h){let p=h.replace(/^#/,'').split('-');const ai=p.indexOf('a')
  S.lim.walk=Math.min(60,Math.max(2,+p[2]||20));S.lim.bike=Math.min(45,Math.max(2,+p[3]||10));
  if(p[0]==='v2'){if(!['today','p27','p28'].includes(p[4]))return false;applyPreset(p[4]);
   const t=(p[5]||'').startsWith('t')?p[5].slice(1):'';for(let i=0;i+1<t.length;i+=2){const c=parseInt(t.slice(i,i+2),36);
-   for(const lv of ['elem','middle']){const sc=M.levels[lv].schools.find(x=>x.code===c);if(sc)S.on[lv][sc.id]=!S.on[lv][sc.id]}}}
+   for(const lv of ['elem','middle']){const sc=M.levels[lv].schools.find(x=>x.code===c);if(sc&&!HIDE[sc.id])S.on[lv][sc.id]=!S.on[lv][sc.id]}}}
  else if(['today','p27','p28'].includes(p[4]))applyPreset(p[4]);else if(p.length>=6&&/^[0-9a-f]+$/.test(p[4]+p[5])){unbits('elem',p[4]);unbits('middle',p[5])}else return false;
  return true}
 let lastHash='';
@@ -277,8 +277,9 @@ function legend(){
 }
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
- const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
- let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<button class="rg" data-rg="${s.region}" title="Zoom the map to this region">${esc(RGN[rg=s.region])}</button>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
+ const rows=ss.map((s,i)=>[s,i]).filter(([s])=>!HIDE[s.id]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
+ let rg=null;const cnt={};rows.forEach(([s])=>{const c=cnt[s.region]||(cnt[s.region]=[0,0]);c[1]++;if(on[s.id])c[0]++});
+ $('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?(rg?'</div>':'')+`<button class="rg" data-rg="${s.region}" aria-expanded="${OPEN.has(s.region)}"><span class="car">▸</span>${esc(RGN[rg=s.region])}<span class="rgn">${cnt[s.region][0]} of ${cnt[s.region][1]} open</span></button><div class="rgb"${OPEN.has(s.region)?'':' hidden'}>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('')+(rg?'</div>':'');
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -340,7 +341,7 @@ function basemap(){
 function pins(){
  let keep=null;pinLayer.eachLayer(l=>{if(l.isPopupOpen()&&l._sid)keep=l._sid});
  pinLayer.clearLayers();const on=S.on[S.level];
- schools().forEach((s,i)=>{if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:'#fff',weight:PW(),fillColor:dot(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[PR(),0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
+ schools().forEach((s,i)=>{if(HIDE[s.id])return;if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:'#fff',weight:PW(),fillColor:dot(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[PR(),0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
 }
 function refresh(){pins();render()}
 function fitDistrict(){let a=180,b=-180,lo=90,hi=-90;for(const lv of ['elem','middle'])for(const s of M.levels[lv].schools){a=Math.min(a,s.lon);b=Math.max(b,s.lon);lo=Math.min(lo,s.lat);hi=Math.max(hi,s.lat)}
@@ -393,7 +394,7 @@ let hot=null,hotTip=null,hotR=null;const hiPin=id=>{if(hot){map.removeLayer(hot)
   hot=L.circleMarker(m.getLatLng(),{renderer:hotR,radius:PR()+3,color:'#fff',weight:4,fillColor:m.options.fillColor,fillOpacity:1,interactive:false,className:'hotpin'}).addTo(map);
   hotTip=m.getTooltip()?.getElement()||null;hotTip?.classList.add('hot')}});
  if(!hot){const s=schools().find(x=>x.id===id);if(s)hot=L.circleMarker([s.lat,s.lon],{renderer:hotR,radius:PR()+2,color:'#fff',weight:3.5,fill:false,interactive:false,className:'hotpin'}).addTo(map)}};
-$('list').addEventListener('click',e=>{const b=e.target.closest('.rg');if(!b)return;const ss=schools().filter(x=>x.region===b.dataset.rg);if(!ss.length)return;
+$('list').addEventListener('click',e=>{const b=e.target.closest('.rg');if(!b)return;const op=!OPEN.has(b.dataset.rg);op?OPEN.add(b.dataset.rg):OPEN.delete(b.dataset.rg);b.setAttribute('aria-expanded',op);b.nextElementSibling.hidden=!op;if(!op)return;const ss=schools().filter(x=>x.region===b.dataset.rg);if(!ss.length)return;
  const nm=ss.map(x=>x.name),bb=L.latLngBounds(ss.map(x=>[x.lat,x.lon]));
  for(const k of [S.level+'_current',S.level+'_proposed'])(BD[k]||[]).forEach(([n,rings])=>{if(nm.some(x=>x===n||x.startsWith(n+' ')))rings.forEach(rr=>rr.forEach(([a,c])=>bb.extend([c,a])))});
  map.closePopup();map.flyToBounds(bb,{padding:[20,20],duration:.6})});
