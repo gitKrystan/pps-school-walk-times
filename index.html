@@ -365,7 +365,10 @@ $('l-elem').onclick=set('level','elem');$('l-middle').onclick=set('level','middl
 $('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
 $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
 $('edges').onchange=e=>{S.edges=e.target.checked;render()};
-$('lim').oninput=e=>{S.lim[S.mode]=+e.target.value;render()};
+// light snap: values near a color boundary jump to it (zone scales with the gap between boundaries); keyboard steps one minute without snapping
+const snapLim=v=>{const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return v};
+let limKey=false;$('lim').addEventListener('keydown',()=>{limKey=true});$('lim').addEventListener('keyup',()=>{limKey=false});$('lim').addEventListener('blur',()=>{limKey=false});
+$('lim').oninput=e=>{const v=limKey?+e.target.value:snapLim(+e.target.value);e.target.value=v;if(v!==S.lim[S.mode]){S.lim[S.mode]=v;render()}};
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on[S.level][id]=e.target.checked;refresh()}});
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
