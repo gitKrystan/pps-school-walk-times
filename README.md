@@ -27,7 +27,7 @@ How the link reads, using `#v2-kwhn1-20-10-p28-t0c-v-14-6po-hwg`:
 - `20-10`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
-- `v-14-6po-hwg`: optional. Map zoom and center.
+- `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the whole district to the screen width.
 - `a-…`: optional. A pinned address, added when you search or click the map.
 
 The **Copy link** button builds these for you.
