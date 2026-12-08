@@ -51,7 +51,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .blbl{background:none;border:0;box-shadow:none;font-weight:600;font-style:italic;font-size:12px;color:var(--bnd);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}.blbl::before{display:none}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
-#scnote{margin-top:6px}#sharemsg{overflow-wrap:anywhere}
+#scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere}
 .find input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink)}
 .find input:focus-visible{outline:2px solid var(--acc);outline-offset:0}
 #qres{display:flex;flex-direction:column;margin-top:4px}#qres button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}#qres button:hover,#qres button:focus-visible{background:var(--line)}
@@ -170,7 +170,7 @@ function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringif
 function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 const schools=()=>M.levels[S.level].schools;
 function col(i){const h=(i*137.508)%360;return `hsl(${h} 62% 46%)`}
-function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);$('scnote').textContent=w?SCN[w]:'Your own mix. Copy the link to share it.'}
+function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
 function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
 
 function best(idx){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
