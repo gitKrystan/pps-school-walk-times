@@ -48,7 +48,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .sch b{font-weight:600}.sch small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .sch button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:1px 4px;opacity:0;position:absolute;right:0;top:5px;background:var(--panel)}
 .sch:hover button,.sch button:focus-visible{opacity:1}.sch button:hover{color:var(--ink);text-decoration:underline}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}.acts{display:flex;gap:14px}
+.row{position:relative;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}.acts{display:flex;gap:14px}
 .rg{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}.rg:hover,.rg:focus-visible{color:var(--ink)}.rg{display:flex;width:100%;align-items:baseline;gap:6px;padding:6px 0;margin:0;border-top:1px solid var(--line)}.rg:first-child{border-top:0}.rg .car{display:inline-block;width:10px;transition:transform .15s}.rg[aria-expanded=true] .car{transform:rotate(90deg)}.rg .rgn{margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:12px}.rgb .sch:first-child{border-top:0}.rgb{padding-bottom:6px}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .leaflet-container{font:inherit;background:var(--land)}
@@ -60,7 +60,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .far2 .lbl{display:none}.bnds.far2 .lbl{display:block}.bnds.far3 .lbl{display:none}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
-#scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere}
+#scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere;position:absolute;top:calc(100% + 4px);right:0;z-index:20;margin:0;max-width:280px;padding:8px 10px;font-size:13px;line-height:1.35;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .find input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink)}
 .find input:focus-visible{outline:2px solid var(--acc);outline-offset:0}
 #qres{display:flex;flex-direction:column;margin-top:4px}#qres button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}#qres button:hover,#qres button:focus-visible{background:var(--line)}
@@ -106,7 +106,7 @@ a{color:var(--acc)}
  <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
-  <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share" title="Copies a link that opens the map just as you see it now: the schools, map settings, zoom and any address you entered">Copy link to this view</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
+  <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share" title="Copies a link that opens the map just as you see it now: the schools, map settings, zoom and any address you entered">Copy link to this view</button></span><p id="sharemsg" role="status" hidden></p></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p></div>
   <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="1"></div><div id="ticks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
@@ -434,8 +434,9 @@ $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
 $('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,asg:false,lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
- try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
+ try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens the map just as you see it now'+(home?', with your pin.':'.');clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,4000)}
  catch(e){m.textContent='Copy this link: '+url}};
+document.addEventListener('click',e=>{if(!e.target.closest('#sharemsg,#share'))$('sharemsg').hidden=true});
 let ADDR=null,addrP=null;
 const DIRS={north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw'};
 const SUF={street:'st',avenue:'ave',av:'ave',boulevard:'blvd',drive:'dr',court:'ct',place:'pl',road:'rd',terrace:'ter',lane:'ln',parkway:'pkwy',highway:'hwy',circle:'cir',square:'sq',crescent:'cres',trail:'trl'};
