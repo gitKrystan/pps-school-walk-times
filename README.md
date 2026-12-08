@@ -52,7 +52,7 @@ PPS has not shared this information, so community members made their own analyse
 
 - [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walking, biking and driving times on streets for families at closing schools.
 - [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): enrollment forecasts, staffing, costs and travel times on streets.
-- [Does It Fit PDX](https://doesitfitpdx.org/map/): a map of the K-5 schools that get students under the recommendation. It shows new boundaries, high-crash streets, freeways and crossings.
+- [Does It Fit PDX](https://doesitfitpdx.org/map/): new boundaries, high-crash streets, freeways and crossings.
 
 ## What's here
 
@@ -76,7 +76,7 @@ Then open <http://localhost:8000>.
 ## Assumptions for this analysis
 
 - The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx).
-- Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on all streets and paths. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.
+- Walking speed is assumed to be 2.4 mph (3.5 feet per second). This is the speed that the federal traffic signal manual (MUTCD) uses to time crosswalks. Biking speed is assumed to be 8 mph on all streets and paths. Bike design guidance based on the AASHTO Bike Guide uses this speed to time signals for slower riders, including children. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.
 - Crossing a busy street is assumed to add time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
 - Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of any freeway, rail line or shoreline.
 - People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
@@ -89,6 +89,8 @@ Then open <http://localhost:8000>.
 - PPS regional summaries of the recommendation, Nov. 17, 2026.
 - PPS “rightsizing” boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.
 - City of Portland school attendance areas.
+- Walking speed: Federal Highway Administration, *Manual on Uniform Traffic Control Devices* (MUTCD), which times crosswalk signals for 3.5 feet per second.
+- Biking speed: AASHTO, *Guide for the Development of Bicycle Facilities* (4th edition, 2012), as used in the [Iowa DOT design manual](https://iowadot.gov/design-manual/chapter-12-pedestrian-and-bicycle-facilities/12b-3-street-bicycle-facilities-sudas), which uses 8 mph to time signals for slower riders.
 - Street, address and map data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 ## Rebuilding the data

@@ -113,7 +113,7 @@ a{color:var(--acc)}
 <section class="band"><div class="notes">
  <div><h2>Assumptions for this analysis</h2>
  <p>The map divides the district into squares about 330 feet wide. For each square, I found the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges. The color of a square shows the time to the nearest open school.</p>
- <p>Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on all streets and paths. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.</p>
+ <p>Walking speed is assumed to be 2.4 mph (3.5 feet per second). This is the speed that the federal traffic signal manual (MUTCD) uses to time crosswalks. Biking speed is assumed to be 8 mph on all streets and paths. Bike design guidance based on the AASHTO Bike Guide uses this speed to time signals for slower riders, including children. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.</p>
  <p>Freeways and their ramps are like walls. You can cross them only on a bridge or in an underpass. Rail lines and rivers are treated the same way: you can cross them only where a street or path crosses them.</p>
  <p>People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. Because of this, the lines between schools can move when you change from walking to biking. The map does not include bike lanes that go against one-way traffic.</p>
  <p>Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school. You can show the boundaries on the map.</p>
@@ -127,7 +127,7 @@ a{color:var(--acc)}
  <p>PPS documents say that the district looked at how many students live within 1 mile and 1.5 miles of each school. The only method PPS has published uses a circle around each school. A circle measures straight-line distance. Freeways, rivers and rail lines make straight-line distance wrong for many homes. For example, a home across I-5 from a school can be inside the circle but far from the school on foot.</p>
  <p>PPS has probably also done a street-network analysis like this one, but it has not published one. If PPS publishes it, I will check it and update this map to match.</p>
  <p>PPS has not shared this information, so community members made their own analyses:</p>
- <ul><li><a href="https://chrisloer.github.io/pps-closures/">PPS Closure Commutes</a>: walking, biking and driving times on streets for families at closing schools.</li><li><a href="https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&amp;school=Cleveland+High+School&amp;scenario=F#:~:text=0-,Travel">Right Size Portland</a>: enrollment forecasts, staffing, costs and travel times on streets.</li><li><a href="https://doesitfitpdx.org/map/">Does It Fit PDX</a>: a map of the K-5 schools that get students under the recommendation. It shows new boundaries, high-crash streets, freeways and crossings.</li></ul></div>
+ <ul><li><a href="https://chrisloer.github.io/pps-closures/">PPS Closure Commutes</a>: walking, biking and driving times on streets for families at closing schools.</li><li><a href="https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&amp;school=Cleveland+High+School&amp;scenario=F#:~:text=0-,Travel">Right Size Portland</a>: enrollment forecasts, staffing, costs and travel times on streets.</li><li><a href="https://doesitfitpdx.org/map/">Does It Fit PDX</a>: new boundaries, high-crash streets, freeways and crossings.</li></ul></div>
  <div><h2>Summary of the PPS superintendent's recommendation</h2>
  <p><a href="https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview">Read PPS's overview of the recommendation</a>.</p>
  <p><b>Schools that close in fall 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.</p>
@@ -141,6 +141,8 @@ a{color:var(--acc)}
  <li>PPS regional summaries of the recommendation, Nov. 17, 2026.</li>
  <li>PPS “rightsizing” boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.</li>
  <li>City of Portland school attendance areas.</li>
+ <li>Walking speed: Federal Highway Administration, <i>Manual on Uniform Traffic Control Devices</i> (MUTCD), which times crosswalk signals for 3.5 feet per second.</li>
+ <li>Biking speed: AASHTO, <i>Guide for the Development of Bicycle Facilities</i> (4th edition, 2012), as used in the <a href="https://iowadot.gov/design-manual/chapter-12-pedestrian-and-bicycle-facilities/12b-3-street-bicycle-facilities-sudas">Iowa DOT design manual</a>, which uses 8 mph to time signals for slower riders.</li>
  <li>Street and address data © OpenStreetMap contributors.</li></ul></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{

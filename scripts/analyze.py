@@ -12,7 +12,7 @@ ROAD_RANK = {"residential":1,"unclassified":1,"living_street":1,"service":0,
 # crossing delay seconds by [rank][type]; type: 0 signal, 1 marked, 2 unmarked
 PEN = {"walk": {4:(45,50,90),3:(35,35,60),2:(20,15,25)},
        "bike": {4:(40,45,75),3:(30,30,50),2:(15,10,15)}}
-WALK_KMH, BIKE_KMH = 4.5, 14.0
+WALK_KMH, BIKE_KMH = 2.4 * 1.609344, 8 * 1.609344  # walk: MUTCD crosswalk timing (3.5 ft/s); bike: AASHTO signal-timing speed for slower riders
 KID_NOLANE = False  # bike: students walk their bikes on busy streets with no bike lane
 
 def first(v):
