@@ -256,7 +256,8 @@ function schoolPopup(i){
   const tm=d=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not one of the nearest'};
   h+=`<tr><td>From your pin: walk</td><td class="n">${tm(data[S.level+'_walk'])}</td></tr><tr><td>From your pin: bike</td><td class="n">${tm(data[S.level+'_bike'])}</td></tr>`}
  return h+`</table></div>`}
-function setHome(ll,open,label){if(home&&home.m)map.removeLayer(home.m);home={lat:ll.lat,lng:ll.lng};if(label)home.label=label;$('q').value=label||'';const m=L.circleMarker(ll,{pane:'pins',radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1}).addTo(map).bindPopup(()=>popup(L.latLng(home.lat,home.lng)));Object.defineProperty(home,'m',{value:m,enumerable:false});if(open==='quiet')quietOpen(m);else if(open)m.openPopup();persist()}
+function clearHome(){if(home&&home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}
+function setHome(ll,open,label){if(home&&home.m)map.removeLayer(home.m);home={lat:ll.lat,lng:ll.lng};if(label)home.label=label;$('q').value=label||'';const m=L.circleMarker(ll,{pane:'pins',radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1}).addTo(map).bindPopup(()=>popup(L.latLng(home.lat,home.lng)));Object.defineProperty(home,'m',{value:m,enumerable:false});m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('.leaflet-popup-close-button');if(b)b.addEventListener('click',()=>{if(home&&home.m===m)clearHome()},{once:true})});if(open==='quiet')quietOpen(m);else if(open)m.openPopup();persist()}
 function basemap(){
  if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.layerGroup().addTo(map);
  const water=css('--water'),park=css('--park'),road=css('--road');
@@ -278,7 +279,7 @@ function pins(){
 }
 function refresh(){pins();render()}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
- if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home){if(home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}}
+ if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
 function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a ${S.level==='elem'?'K–5':'6–8'} school?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
