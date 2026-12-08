@@ -67,10 +67,11 @@ Then open <http://localhost:8000>.
 - Freeways and ramps aren't in the network. Each grid cell and school connects only to a street on its own side of a freeway.
 - Walking ignores one-way restrictions and can use stairs; biking can't. Contraflow bike lanes aren't modeled.
 - "Nearest" is not "assigned." Attendance boundaries decide assignment.
+- Dual language immersion (DLI) program moves in the plan aren't modeled yet. I may add them soon.
 
 ## Sources
 
-- Superintendent's “rightsizing” recommendation to the PPS board, Nov. 13, 2026.
+- Superintendent's “rightsizing” recommendation to the PPS board, Nov. 13, 2026. District overview: <https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview>
 - City of Portland, School Attendance Areas (current boundaries).
 - PPS “rightsizing” attendance boundary GIS layer (proposed changes). It omits Laurelhurst's grades 6–8 moving to Mt. Tabor, which was added by hand.
 - Street, address and map data © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/).
