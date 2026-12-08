@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* Local-news map graphic: serif headline and dek, Franklin for UI, ruled lines, no pills. */
-:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14171a);--panel:light-dark(#fff,#1d2126);--ink:light-dark(#1c2024,#e8e6e1);--muted:light-dark(#5d646b,#a3a9ae);--line:light-dark(#dcd8cf,#30363c);--land:light-dark(#efece4,#1a1e22);--water:light-dark(#b9d3e3,#1f3a4d);--park:light-dark(#d5e6c8,#22352a);--road:light-dark(#3a3f45,#c9ccd0);--edge:light-dark(#111418,#f4f2ec);--bnd:light-dark(#6b2fa3,#d2b0ff);--fwy:light-dark(#26211d,#f4ead4);--fwycase:light-dark(#ffffff,#000000);--acc:light-dark(#0b6e4f,#5fc59a)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14171a);--panel:light-dark(#fff,#1d2126);--ink:light-dark(#1c2024,#e8e6e1);--muted:light-dark(#5d646b,#a3a9ae);--line:light-dark(#dcd8cf,#30363c);--land:light-dark(#efece4,#1a1e22);--water:light-dark(#b9d3e3,#1f3a4d);--park:light-dark(#d5e6c8,#22352a);--road:light-dark(#3a3f45,#c9ccd0);--edge:light-dark(#111418,#f4f2ec);--bnd:light-dark(#1d3d63,#b9cde6);--fwy:light-dark(#26211d,#f4ead4);--fwycase:light-dark(#ffffff,#000000);--acc:light-dark(#0b6e4f,#5fc59a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
@@ -86,8 +86,8 @@ a{color:var(--acc)}
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
   <div><div class="row"><p class="cap">Which schools are open</p><button id="share">Copy link</button></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
-    <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
-  <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
+    <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
+  <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
   <div><label class="t" for="lim"><span>Shade up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
   <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p>
@@ -203,8 +203,9 @@ function edges(near){
 }
 function drawBnd(){
  bndLayer.clearLayers();if(S.bnd==='none')return;
- const c=css('--bnd');BD[S.level+'_'+S.bnd].forEach(([n,rings,[x,y]])=>{
-  L.polygon(rings.map(r=>r.map(([a,b])=>[b,a])),{pane:'bnd',fill:false,color:c,weight:2.2,dashArray:'7 5',opacity:.95,interactive:false}).addTo(bndLayer);
+ const c=css('--bnd'),h=css('--bg');BD[S.level+'_'+S.bnd].forEach(([n,rings,[x,y]])=>{const ll=rings.map(r=>r.map(([a,b])=>[b,a]));
+  L.polygon(ll,{pane:'bnd',fill:false,color:h,weight:4.5,opacity:.45,interactive:false}).addTo(bndLayer);
+  L.polygon(ll,{pane:'bnd',fill:false,color:c,weight:1.8,dashArray:'6 4',lineCap:'butt',opacity:1,interactive:false}).addTo(bndLayer);
   L.tooltip({permanent:true,direction:'center',className:'blbl',pane:'bnd'}).setLatLng([y,x]).setContent(esc(n)).addTo(bndLayer)});
 }
 function inPoly(lat,lng,rings){let ins=false;for(const r of rings){for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}}return ins}
