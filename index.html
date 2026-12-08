@@ -69,7 +69,15 @@ a{color:var(--acc)}
 .tabs>button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
 .tabs .mode{margin-left:auto;gap:0;border:1px solid var(--ink)}.tabs .mode button{margin:0;padding:6px 16px;font-size:15px;font-weight:600;color:var(--ink);border:0}.tabs .mode button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
 .tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-@media(max-width:860px){.wrap{grid-template-columns:1fr}.rail{border-left:0;border-top:1px solid var(--line);max-height:none}#map{height:64vh}}
+@media(max-width:860px){.wrap{display:block}.rail{border-left:0;border-top:1px solid var(--line);max-height:none}#map{height:50vh;min-height:300px}
+ .wrap>div:first-child{position:sticky!important;top:0;z-index:500;box-shadow:0 2px 0 var(--line)}}
+.trust summary{list-style:none;cursor:default}.trust summary::-webkit-details-marker{display:none}
+@media(max-width:700px){
+ .hd{padding-block:14px 10px;gap:10px}h1{font-size:27px;margin-bottom:6px}.kicker{font-size:11px;margin-bottom:6px}.lede{font-size:16.5px}
+ .trust{padding-left:10px}.trust summary{cursor:pointer}.trust summary h2{display:inline;font-size:15px}
+ .trust:not([open]) summary h2::after{content:" Read more ▸";font:600 13px 'Libre Franklin',sans-serif;color:var(--acc)}
+ .tabs{flex-wrap:nowrap!important;gap:16px!important}.tabs .long{display:none}.tabs>button{font-size:16px}.tabs .mode button{padding:6px 12px}
+}
 </style></head><body>
 <header class="band hd">
 <div>
@@ -77,14 +85,14 @@ a{color:var(--acc)}
 <h1 id="h1">How far is the walk to a neighborhood K–5 school?</h1>
 <p class="lede">The superintendent's plan would close ten elementary schools and end grades 6–8 at seven K-8s. How far are we willing to go?</p>
 </div>
-<div class="trust">
- <h2>Is this AI slop? Why should I trust it?</h2>
+<details class="trust" id="trust" open>
+ <summary><h2>Is this AI slop? Why should I trust it?</h2></summary>
  <p>I made this with Claude, an AI model. I waited and waited for PPS to publish an analysis like this, and they haven't. So I made my own for people to tinker with.</p>
  <p>If you find a bug, <a href="https://github.com/gitKrystan/pps-school-walk-times/issues">open an issue on GitHub</a>. I may or may not fix it, depending on whether I have time. I'm a developer with past experience in urban planning, but I'm also a busy mom with a head cold. The <a href="https://github.com/gitKrystan/pps-school-walk-times">code and data</a> are public if you want to check the work.</p>
  <p><b>Really, you should be asking PPS for this information.</b></p>
-</div>
+</details>
 </header>
-<nav class="tabs" role="tablist" aria-label="Grade level"><button role="tab" id="l-elem" aria-selected="true">Grades K–5</button><button role="tab" id="l-middle" aria-selected="false">Grades 6–8</button><div class="seg mode" role="group" aria-label="Travel mode"><button id="m-walk" aria-pressed="true">Walking</button><button id="m-bike" aria-pressed="false">Biking</button></div></nav>
+<nav class="tabs" role="tablist" aria-label="Grade level"><button role="tab" id="l-elem" aria-selected="true"><span class="long">Grades </span>K–5</button><button role="tab" id="l-middle" aria-selected="false"><span class="long">Grades </span>6–8</button><div class="seg mode" role="group" aria-label="Travel mode"><button id="m-walk" aria-pressed="true">Walking</button><button id="m-bike" aria-pressed="false">Biking</button></div></nav>
 <div class="wrap">
  <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
  <aside class="rail">
@@ -313,6 +321,8 @@ async function start(){
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13)};map.on('zoomend',zf);zf();
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
  fitDistrict();
+ if(matchMedia('(max-width:700px)').matches)$('trust').open=false;
+ $('trust').addEventListener('toggle',()=>{if(!matchMedia('(max-width:700px)').matches)$('trust').open=true});
  if(HASHOK)restore(false);else if(saved&&saved.home)setHome(L.latLng(saved.home.lat,saved.home.lng),false,saved.home.label);
  map.on('click',e=>setHome(e.latlng,true));map.on('moveend',()=>writeHash());writeHash();
  const rebase=()=>setTimeout(()=>{basemap();render()},0);try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rebase)}catch(e){}
