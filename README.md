@@ -25,7 +25,7 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
-- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school (in the DLI view: only DLI programs the address can use — today, James John, Rigler, Scott and Sitton Spanish take only their own attendance area; under the plan, Spanish has one school per high school region), `p` hides places where almost no one lives (2020 Census), `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools in the neighborhood view, and `j` shows only Title I schools (other schools, and the places whose trip goes to them, are hidden). Older links with `e` open the DLI view.
+- `kwhn1`: grade level (`k` K–5, `m` 6–8, `8` the K–8 tab: grades 6–8 at K–8 schools, using the 6–8 school switches, so K–8s drop out as the plan converts or closes them), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school (in the K–8 tab: only where the assigned 6–8 school is an open K–8; in the DLI view: only DLI programs the address can use — today, James John, Rigler, Scott and Sitton Spanish take only their own attendance area; under the plan, Spanish has one school per high school region), `p` hides places where almost no one lives (2020 Census), `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools in the neighborhood view, and `j` shows only Title I schools (other schools, and the places whose trip goes to them, are hidden). Older links with `e` open the DLI view.
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
@@ -67,6 +67,7 @@ Metro, the regional government, publishes the [Safe Routes to School Walkshed An
 | `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries plus the district border, and the address search index. |
 | `streets.json` | Smaller streets and paths, loaded only when someone zooms in close. |
 | `dli_{elem,middle}_{walk,bike}.txt` | Base64 of gzip: travel times from every grid cell to each DLI school (rows in the order of `dli` in `meta.json`), for the DLI view. Walks up to 75 minutes, bike rides up to 45. Loaded only when someone opens the DLI view. |
+| `k8_{walk,bike}.txt` | Same format: travel times from every grid cell to each K–8 school (rows in the order of `k8` under `levels.middle` in `meta.json`), for the K–8 tab. |
 | `people.txt` | Base64 bit array, one bit per grid cell: 1 if the cell is mostly in 2020 Census blocks with at least 0.2 homes per hectare (or 10 residents per hectare, for group housing). Used by "Hide places where no one lives". |
 | `assigned_extra.json` | Extra trip times for the "only show the trip to the assigned school" option. |
 | `arcgis/` | GeoJSON for desktop GIS: nearest-school areas, minute bands, schools and attendance boundaries. |
@@ -135,5 +136,6 @@ Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 
 7. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
 8. `scripts/dli_times.py full_times.npz SITE_DIR` writes the `dli_*.txt` files from the full travel-time matrix that `analyze_city.py` saves, and adds the `dli` school order to `meta.json`.
 9. `scripts/people_mask.py 'BLOCKS_*.json' SITE_DIR` writes `people.txt` from 2020 Census block GeoJSON (TIGERweb `tigerWMS_Census2020` layer 10, fields `GEOID`, `POP100`, `HU100`, paged over the grid's bounding box).
+10. `scripts/k8_times.py full_times.npz SITE_DIR` writes the `k8_*.txt` files and adds the `k8` school order to `meta.json`.
 
 The scripts were run from a scratch directory, so input and output paths may need adjusting. School IDs in `school_codes.json` are permanent: never renumber them, because shared links depend on them.

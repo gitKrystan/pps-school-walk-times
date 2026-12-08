@@ -100,7 +100,7 @@ a{color:var(--acc)}
  <p><b>Really, you should be asking PPS for this information.</b></p>
 </details>
 </header>
-<nav class="tabs" role="tablist" aria-label="Grade level"><button role="tab" id="l-elem" aria-selected="true"><span class="long">Grades </span>K–5</button><button role="tab" id="l-middle" aria-selected="false"><span class="long">Grades </span>6–8</button><div class="seg mode prog" role="group" aria-label="Which schools"><button id="p-nbhd" aria-pressed="true">Neighborhood</button><button id="p-dli" aria-pressed="false">DLI</button></div><div class="seg mode" role="group" aria-label="Travel mode"><button id="m-walk" aria-pressed="true">Walking</button><button id="m-bike" aria-pressed="false">Biking</button></div></nav>
+<nav class="tabs" role="tablist" aria-label="Grade level"><button role="tab" id="l-elem" aria-selected="true"><span class="long">Grades </span>K–5</button><button role="tab" id="l-middle" aria-selected="false"><span class="long">Grades </span>6–8</button><button role="tab" id="l-k8" aria-selected="false">K–8<span class="long"> schools</span></button><div class="seg mode prog" role="group" aria-label="Which schools"><button id="p-nbhd" aria-pressed="true">Neighborhood</button><button id="p-dli" aria-pressed="false">DLI</button></div><div class="seg mode" role="group" aria-label="Travel mode"><button id="m-walk" aria-pressed="true">Walking</button><button id="m-bike" aria-pressed="false">Biking</button></div></nav>
 <div class="wrap">
  <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
  <aside class="rail">
@@ -191,6 +191,10 @@ const dliNote=s=>[...S.lang].map(c=>DLINOTE[`${S.level}:${s.id}:${c}`]).filter(B
 // schools counted as open: the checked ones, plus every school with a DLI program in the "Show only DLI" view
 const dliAt=(lv,id,sc)=>{const v=DLI[lv][id];if(!v)return '';const a=v.includes('|')?v.split('|'):[...v];return (a[{today:0,p27:1,p28:2}[sc]]||'').replace(/-/g,'')};
 const DLIM=()=>S.prog==='dli';
+// K-8 tab: grades 6-8 at schools that teach K-8, using the 6-8 school switches (so they drop out as the plan converts them)
+const K8M=()=>S.prog==='k8',SPM=()=>DLIM()||K8M();
+const inSet=s=>DLIM()?inLang(s):K8M()?M.levels.middle.k8.includes(s.id):true;
+const SETN=()=>DLIM()?DL():'K–8';
 const hasSel=v=>!!v&&[...S.lang].some(c=>v.includes(c));
 const inLang=s=>hasSel(DLI[S.level][s.id]);
 const LNM=()=>{const a=[...S.lang].map(c=>LANG[c]);return a.length===5?'':a.length<3?a.join(' or '):a.slice(0,-1).join(', ')+' or '+a[a.length-1]};
@@ -198,8 +202,9 @@ const DL=()=>(LNM()?LNM()+' ':'')+'DLI';
 function dliPreset(n,lv){const o={};for(const id in DLI[lv])o[id]=!!dliAt(lv,id,n);return o}
 // DLI travel times: one row per DLI school (meta "dli" order), half-minutes, 255 = out of reach. Loaded when the DLI view is first used.
 const DD={};async function gunzip(u){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
-function dliGet(lv,md){const k=lv+'_'+md,v=DD[k];if(v instanceof Uint8Array)return v;if(!v){DD[k]='wait';getBin(`dli_${k}.txt`).then(gunzip).then(u=>{DD[k]=u;if(DLIM()){list();refresh();livePopups()}}).catch(()=>{DD[k]='err'})}return null}
-const dliRow=(lv,id)=>M.levels[lv].dli.indexOf(id);
+function zGet(f){const v=DD[f];if(v instanceof Uint8Array)return v;if(!v){DD[f]='wait';getBin(f).then(gunzip).then(u=>{DD[f]=u;if(SPM()){list();refresh();livePopups()}}).catch(()=>{DD[f]='err'})}return null}
+const dliGet=(lv,md)=>zGet(`dli_${lv}_${md}.txt`),setGet=md=>DLIM()?dliGet(S.level,md):zGet(`k8_${md}.txt`);
+const setRow=id=>(DLIM()?M.levels[S.level].dli:M.levels.middle.k8).indexOf(id);
 // Who can use each DLI program, for the "only programs open to this address" option.
 // Today (PPS DLI enrollment FAQ, 2026): James John, Rigler, Scott and Sitton Spanish take only students in their attendance area; other programs are open district-wide.
 // Under the plan (Nov. 13, 2026 recommendation): Spanish is one hub per region (North, Northeast, Southeast, West); other languages stay open district-wide.
@@ -213,16 +218,16 @@ function dliAsgHint(){if(S.bnd==='none')return 'Show current or proposed boundar
  if(LASTSC==='today')return S.level==='elem'?lead+'Today, the James John, Rigler, Scott and Sitton Spanish programs take only students from their own attendance area. The others are open to everyone.':'Middle school DLI students continue from their K–5 program, so this changes nothing today.';
  const L=S.level==='elem'?'César Chávez, Rigler, Lent and Ainsworth':'George, Roseway Heights, Kellogg and West Sylvan';
  return lead+`Under the plan, each region has one Spanish school (${L}), and each place goes to the one for its region.`+oth}
-const DASG=()=>S.asg&&S.bnd!=='none'&&DLIM();
+const DASG=()=>S.asg&&S.bnd!=='none'&&SPM();
 function dliOK(rule,i,idx){if(!rule)return true;const a=asgGrid()[idx];if(a<0)return false;return rule===1?a===i:schools()[a].region===rule}
-function dliTime(lv,md,id,idx){const D=dliGet(lv,md),j=dliRow(lv,id);return D&&j>=0?D[j*M.grid.nr*M.grid.nc+idx]:null}
+function setTime(md,id,idx){const D=setGet(md),j=setRow(id);return D&&j>=0?D[j*M.grid.nr*M.grid.nc+idx]:null}
 // schools counted as open: the checked neighborhood schools, or in the DLI view the checked schools with the chosen language
-let ONC={},DSET=[],DCUR=null;function syncOn(){if(!DLIM()){ONC=S.on[S.level];DSET=[];return}
- ONC={};DSET=[];DCUR=dliGet(S.level,S.mode);schools().forEach((s,i)=>{if(inLang(s)&&S.don[S.level][s.id]){ONC[s.id]=true;DSET.push([dliRow(S.level,s.id),i,dliRule(S.level,s.id)])}})}
+let ONC={},DSET=[],DCUR=null;function syncOn(){if(!SPM()){ONC=S.on[S.level];DSET=[];return}
+ const on=DLIM()?S.don[S.level]:S.on[S.level];ONC={};DSET=[];DCUR=setGet(S.mode);schools().forEach((s,i)=>{if(inSet(s)&&on[s.id]){ONC[s.id]=true;DSET.push([setRow(s.id),i,DLIM()?dliRule(S.level,s.id):1])}})}
 const forced=s=>false;
 // squares with residents or homes in the 2020 Census (one bit per square), loaded when the option is first used
 let PPL=null;function pplGet(){if(PPL instanceof Uint8Array)return PPL;if(!PPL){PPL='wait';fetch('people.txt').then(r=>r.text()).then(t=>{const s=atob(t.replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);PPL=a;render()}).catch(()=>{PPL=null})}return null}
-function focMask(){if(S.foc==='all'&&!DLIM())return null;return schools().map(s=>(!DLIM()||inLang(s))&&(S.foc!=='t1'||!!s.t1))}const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
+function focMask(){if(S.foc==='all'&&!SPM())return null;return schools().map(s=>inSet(s)&&(S.foc!=='t1'||!!s.t1))}const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
 const C27=['beach','peninsula','sabin','creston','buckman'],C28=['irvington','rosecitypark','lewis','marysville','woodmere'];
 const RGN={cf:'Cleveland / Franklin',gm:'Grant / McDaniel',jr:'Jefferson / Roosevelt',wl:'Wells / Lincoln'},RGO=Object.keys(RGN);
 const E27=['cleary','laurelhurst','sunnyside','faubion','vernon','chavez'];
@@ -245,7 +250,7 @@ function diffs(base){const d=[];for(const lv of ['elem','middle']){const p=prese
 function hashOf(){let base='today',best=null;for(const n of ['today','p27','p28']){const d=diffs(n);if(!best||d.length<best.length){best=d;base=n}}
  const dd=[];for(const lv of ['elem','middle']){const p=dliPreset(base,lv);for(const id in p)if(!!S.don[lv][id]!==p[id])dd.push(lv[0]+M.levels[lv].schools.find(x=>x.id===id).code.toString(36).padStart(2,'0'))}
  const dh=DLIM()||dd.length||S.lang!=='S'?'-dl-'+(DLIM()?1:0)+S.lang+(dd.length?'t'+dd.join(''):''):'';
- return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0)+(S.asg?'a':'')+(S.rad?'r':'')+(S.rad2?'o':'')+(S.ppl?'p':'')+(S.t1m?'i':'')+(S.dlm?'d':'')+(S.foc==='t1'?'j':S.foc==='dli'?'e':''),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+dh+viewHash()+homeHash()}
+ return ['v2',(K8M()?'8':S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0)+(S.asg?'a':'')+(S.rad?'r':'')+(S.rad2?'o':'')+(S.ppl?'p':'')+(S.t1m?'i':'')+(S.dlm?'d':'')+(S.foc==='t1'?'j':S.foc==='dli'?'e':''),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+dh+viewHash()+homeHash()}
 // positions in links: base-36 1e-5 degree offsets; 'n' marks a negative offset (west of the old grid edge)
 const enc=(v,o)=>{const n=Math.round((v-o)*1e5);return (n<0?'n':'')+Math.abs(n).toString(36)},dec=x=>x&&x[0]==='n'?-parseInt(x.slice(1),36):parseInt(x,36);
 function viewHash(){if(!map||!map.getCenter)return '';const c=map.getCenter(),z=map.getZoom();return '-v-'+(Number.isInteger(z)?z:'q'+Math.round(z*100))+'-'+enc(c.lat,45.43)+'-'+enc(c.lng,-122.88)}
@@ -256,13 +261,13 @@ let PEND=null;
 function readHash(h){let p=h.replace(/^#/,'').split('-');const ai=p.indexOf('a');PEND=null;
  if(ai>4){const la=dec(p[ai+1]),lo=dec(p[ai+2]);if(isFinite(la)&&isFinite(lo))PEND={lat:45.43+la/1e5,lng:-122.88+lo/1e5,label:p.slice(ai+3).join(' ')};p=p.slice(0,ai)}
  const vi=p.indexOf('v');PVIEW=null;if(vi>4){const z=/^q\d+$/.test(p[vi+1]||'')?+p[vi+1].slice(1)/100:+p[vi+1],la=dec(p[vi+2]),lo=dec(p[vi+3]);if(z>=9&&z<=18&&isFinite(la)&&isFinite(lo))PVIEW={z,lat:45.43+la/1e5,lng:-122.88+lo/1e5};p=p.slice(0,vi)}let dl=null;const di=p.indexOf('dl');if(di>4){dl=p[di+1]||'';p=p.slice(0,di)}if(!['v1','v2'].includes(p[0])||p.length<5)return false;const f=p[1];
- S.level=f[0]==='m'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';S.asg=f.slice(5).includes('a');S.rad=f.slice(5).includes('r');S.rad2=f.slice(5).includes('o');S.ppl=f.slice(5).includes('p');S.t1m=f.slice(5).includes('i');S.dlm=f.slice(5).includes('d');S.foc=f.slice(5).includes('j')?'t1':'all';S.prog='nbhd';S.lang='S';if(f.slice(5).includes('e'))S.prog='dli';
+ S.level=f[0]==='m'||f[0]==='8'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';S.asg=f.slice(5).includes('a');S.rad=f.slice(5).includes('r');S.rad2=f.slice(5).includes('o');S.ppl=f.slice(5).includes('p');S.t1m=f.slice(5).includes('i');S.dlm=f.slice(5).includes('d');S.foc=f.slice(5).includes('j')?'t1':'all';S.prog=f[0]==='8'?'k8':'nbhd';S.lang='S';if(f.slice(5).includes('e'))S.prog='dli';
  S.lim.walk=Math.min(60,Math.max(2,+p[2]||20));S.lim.bike=Math.min(45,Math.max(2,+p[3]||10));
  if(p[0]==='v2'){if(!['today','p27','p28'].includes(p[4]))return false;applyPreset(p[4]);
   const t=(p[5]||'').startsWith('t')?p[5].slice(1):'';for(let i=0;i+1<t.length;i+=2){const c=parseInt(t.slice(i,i+2),36);
    for(const lv of ['elem','middle']){const sc=M.levels[lv].schools.find(x=>x.code===c);if(sc&&!HIDE[sc.id])S.on[lv][sc.id]=!S.on[lv][sc.id]}}}
  else if(['today','p27','p28'].includes(p[4]))applyPreset(p[4]);else if(p.length>=6&&/^[0-9a-f]+$/.test(p[4]+p[5])){unbits('elem',p[4]);unbits('middle',p[5])}else return false;
- if(dl&&/^[01][SMJRV]/.test(dl)){S.prog=dl[0]==='1'?'dli':'nbhd';const lm=dl.slice(1).match(/^[SMJRV]+/)[0];S.lang=[...'SMJRV'].filter(c=>lm.includes(c)).join('');const r=dl.slice(1+lm.length),t=r.startsWith('t')?r.slice(1):'';
+ if(dl&&/^[01][SMJRV]/.test(dl)){if(dl[0]==='1')S.prog='dli';const lm=dl.slice(1).match(/^[SMJRV]+/)[0];S.lang=[...'SMJRV'].filter(c=>lm.includes(c)).join('');const r=dl.slice(1+lm.length),t=r.startsWith('t')?r.slice(1):'';
   for(let i=0;i+2<t.length;i+=3){const lv=t[i]==='m'?'middle':'elem',c=parseInt(t.slice(i+1,i+3),36),sc=M.levels[lv].schools.find(x=>x.code===c);if(sc&&sc.id in DLI[lv])S.don[lv][sc.id]=!S.don[lv][sc.id]}}
  return true}
 let lastHash='';
@@ -297,7 +302,7 @@ function dot(i){return S.view==='near'?col(i):css('--ink')}
 function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix of schools. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
 function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
 
-const ASGON=()=>S.asg&&S.bnd!=='none'&&!DLIM();const ASGC={},EXM={};let EXR={};
+const ASGON=()=>S.asg&&S.bnd!=='none'&&!SPM();const ASGC={},EXM={};let EXR={};
 function exMap(){const k=S.level+'_'+S.mode+'_'+S.bnd;if(EXM[k])return EXM[k];const a=EXR[k]||[],mp=new Map();for(let i=0;i+1<a.length;i+=2)mp.set(a[i],a[i+1]);return EXM[k]=mp}
 function bname(s){return s.name.replace(/\s*\(.*\)$/,'').replace(/\s+K-8$/,'')}
 function asgGrid(){const key=S.level+'_'+S.bnd;if(ASGC[key])return ASGC[key];
@@ -309,7 +314,7 @@ function asgGrid(){const key=S.level+'_'+S.bnd;if(ASGC[key])return ASGC[key];
    for(const rr of rings)for(let i=0,j=rr.length-1;i<rr.length;j=i++){const[xi,yi]=rr[i],[xj,yj]=rr[j];if((yi>y)!==(yj>y))xs.push(xi+(y-yi)*(xj-xi)/(yj-yi))}
    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const q0=Math.max(0,Math.ceil((xs[k]-g.lon0)/g.dlon-.5)),q1=Math.min(g.nc-1,Math.floor((xs[k+1]-g.lon0)/g.dlon-.5));for(let q=q0;q<=q1;q++)A[r*g.nc+q]=si}}}
  return ASGC[key]=A}
-function best(idx,nearest){if(DLIM()){const D=DCUR,N=M.grid.nr*M.grid.nc;let m=255,k=-1;const ck=!nearest&&DASG();if(D)for(const[j,i,ru]of DSET){if(ck&&!dliOK(ru,i,idx))continue;const t=D[j*N+idx];if(t<m){m=t;k=i}}return[m,k]}
+function best(idx,nearest){if(SPM()){const D=DCUR,N=M.grid.nr*M.grid.nc;let m=255,k=-1;const ck=!nearest&&DASG();if(D)for(const[j,i,ru]of DSET){if(ck&&!dliOK(ru,i,idx))continue;const t=D[j*N+idx];if(t<m){m=t;k=i}}return[m,k]}
  const d=data[S.level+'_'+S.mode],K=d.k,on=ONC;let m=255,k=-1;
  if(!nearest&&ASGON()){const a=asgGrid()[idx];if(a<0||!on[schools()[a].id])return[255,-1];for(let j=0;j<K;j++)if(d.o[idx*K+j]===a)return[d.t[idx*K+j],a];const v=exMap().get(idx);return v==null?[255,-1]:[v,a]}
  for(let j=0;j<K;j++){const s=d.o[idx*K+j];if(s===255)continue;const t=d.t[idx*K+j];if(t<m&&on[schools()[s].id]){m=t;k=s}}return [m,k]}
@@ -320,7 +325,7 @@ function render(){syncOn();queueMicrotask(livePopups);
  const g=M.grid,N=g.nr*g.nc,c=document.createElement('canvas');c.width=g.nc;c.height=g.nr;
  const ctx=c.getContext('2d'),img=ctx.createImageData(g.nc,g.nr),lim=S.lim[S.mode]*2;
  const near=new Int16Array(N).fill(-1),mins=new Uint8Array(N).fill(255);LAST={near,mins};
- if(DLIM()&&!DCUR)$('legnote').textContent='Loading DLI travel times…';
+ if(SPM()&&!DCUR)$('legnote').textContent='Loading travel times…';
  for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k>=0){near[idx]=k;mins[idx]=m}}
  const ck=S.prog+S.lang+S.level+S.mode+JSON.stringify(ONC)+(DASG()?S.bnd+LASTSC:'')+(ASGON()?S.bnd:''),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
  const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
@@ -366,16 +371,16 @@ function legend(){
  $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
  $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
  $('ticks').innerHTML=bands.map(b=>`<span style="left:${at(b)}%">${b}</span>`).join('');
- const LN=DLIM()?DL()+' school':'school';$('legnote').textContent=DLIM()&&!DCUR?'Loading DLI travel times…':DLIM()?(S.view==='heat'?`Minutes to the nearest open ${LN}${DASG()?' this address can use':''}. Places farther than this are not shaded.`:`Each area has the color of its nearest ${LN}. A lighter color means a longer trip. Places farther than this are not shaded.`):ASGON()?(S.view==='heat'?'Minutes to the assigned school. Places farther than this are not shaded.':'Each area has the color of its assigned school. A lighter color means a longer trip. Places farther than this are not shaded.'):S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
+ const LN=SPM()?SETN()+' school':'school';$('legnote').textContent=SPM()&&!DCUR?'Loading travel times…':K8M()&&DASG()?(S.view==='heat'?'Minutes to the assigned 6–8 school, only where it is an open K–8. Places farther than this are not shaded.':'Each area has the color of its assigned 6–8 school, only where it is an open K–8. A lighter color means a longer trip. Places farther than this are not shaded.'):SPM()?(S.view==='heat'?`Minutes to the nearest open ${LN}${DASG()?' this address can use':''}. Places farther than this are not shaded.`:`Each area has the color of its nearest ${LN}. A lighter color means a longer trip. Places farther than this are not shaded.`):ASGON()?(S.view==='heat'?'Minutes to the assigned school. Places farther than this are not shaded.':'Each area has the color of its assigned school. A lighter color means a longer trip. Places farther than this are not shaded.'):S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
 }
-function counts(){const D=DLIM(),on=D?S.don[S.level]:S.on[S.level],tp=D?dliPreset('today',S.level):null,cnt={};schools().forEach(s=>{if(HIDE[s.id]||(D&&!inLang(s)))return;const c=cnt[s.region]||(cnt[s.region]=[0,0]);if(D?tp[s.id]:!LOT[s.id])c[1]++;if(on[s.id])c[0]++});
+function counts(){const D=DLIM(),on=D?S.don[S.level]:S.on[S.level],tp=D?dliPreset('today',S.level):null,cnt={};schools().forEach(s=>{if(HIDE[s.id]||!inSet(s))return;const c=cnt[s.region]||(cnt[s.region]=[0,0]);if(D?tp[s.id]:!LOT[s.id])c[1]++;if(on[s.id])c[0]++});
  document.querySelectorAll('#list .rg').forEach(b=>{const[n,t]=cnt[b.dataset.rg]||[0,0];b.querySelector('.rgn').textContent=n===t?`${n} open`:`${n} open, ${t} today`})}
 function list(){
  syncOn();const DM=DLIM(),on=DM?S.don[S.level]:ONC,ss=schools(),T=DM?{}:TAGS[S.level],FM=focMask();
  $('dlh').textContent=`programs for the scenario you picked last (${({today:'today',p27:'fall 2027',p28:'fall 2028'})[LASTSC]}).`;
- const rows=ss.map((s,i)=>[s,i]).filter(([s])=>!HIDE[s.id]&&(!DM||inLang(s))).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
+ const rows=ss.map((s,i)=>[s,i]).filter(([s])=>!HIDE[s.id]&&inSet(s)).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
  let rg=null;
- $('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?(rg?'</div>':'')+`<button class="rg" data-rg="${s.region}" aria-expanded="${DM||OPEN.has(s.region)}"><span class="car">▸</span>${esc(RGN[rg=s.region])}<span class="rgn"></span></button><div class="rgb"${DM||OPEN.has(s.region)?'':' hidden'}>`:'';const t=T[s.id];const r=`<div class="sch${FM&&!FM[i]?' dim':''}"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}${forced(s)?' disabled title="Every DLI school counts as open in the “Show only DLI” view"':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${S.t1m&&s.t1?'<span class="tag t-t1">Title I</span>':''}${!DM&&S.dlm&&dliOf(s)?`<span class="tag t-dli">${dliName(dliOf(s))}</span>`:''}${DM?dliTag(s):''}${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(DM?dliNote(s):t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('')+(rg?'</div>':'');counts();
+ $('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?(rg?'</div>':'')+`<button class="rg" data-rg="${s.region}" aria-expanded="${SPM()||OPEN.has(s.region)}"><span class="car">▸</span>${esc(RGN[rg=s.region])}<span class="rgn"></span></button><div class="rgb"${SPM()||OPEN.has(s.region)?'':' hidden'}>`:'';const t=T[s.id];const r=`<div class="sch${FM&&!FM[i]?' dim':''}"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}${forced(s)?' disabled title="Every DLI school counts as open in the “Show only DLI” view"':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${S.t1m&&s.t1?'<span class="tag t-t1">Title I</span>':''}${!DM&&S.dlm&&dliOf(s)?`<span class="tag t-dli">${dliName(dliOf(s))}</span>`:''}${DM?dliTag(s):''}${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(DM?dliNote(s):t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('')+(rg?'</div>':'');counts();
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -383,9 +388,9 @@ function popup(ll){
  const a1=assigned(ll,S.level+'_current'),a2=assigned(ll,S.level+'_proposed'),lvn=S.level==='elem'?'Elementary':'Middle';
  const lvn2=S.level==='elem'?'K–5':'6–8';const asg=(a1||a2)?`<p class="hint" style="margin:6px 0 0">${lvn2} school assigned here: <b>${esc(a1||'none')}</b> now${a2&&a2!==a1?`, <b>${esc(a2)}</b> under the plan`:a2?', unchanged under the plan':''}</p>`:'';
  const idx=r*g.nc+q,on=ONC,f=v=>v==null?'…':v>=255?'—':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min';
- if(DLIM()){const rows=DSET.map(([,s,ru])=>({s,ok:!DASG()||dliOK(ru,s,idx),w:dliTime(S.level,'walk',schools()[s].id,idx),b:dliTime(S.level,'bike',schools()[s].id,idx)})).sort((a,c)=>(S.mode==='walk'?(a.w??255)-(c.w??255):(a.b??255)-(c.b??255))).slice(0,6);
-  if(!rows.length)return `<div class="pop">No ${DL()} school is switched on.</div>`;
-  return `<div class="pop"><p class="hint" style="margin:0 0 4px">${DL()} ${S.level==='elem'?'K–5':'6–8'} schools</p><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr${x.ok?'':' class="hint"'}><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot(x.s)}"></i> ${esc(schools()[x.s].name)}${x.ok?'':' (not open to this address)'}</td><td class="n">${x.w>=255?'over 75 min':f(x.w)}</td><td class="n">${x.b>=255?'over 45 min':f(x.b)}</td></tr>`).join('')}</table></div>`}
+ if(SPM()){const rows=DSET.map(([,s,ru])=>({s,ok:!DASG()||dliOK(ru,s,idx),w:setTime('walk',schools()[s].id,idx),b:setTime('bike',schools()[s].id,idx)})).sort((a,c)=>(S.mode==='walk'?(a.w??255)-(c.w??255):(a.b??255)-(c.b??255))).slice(0,6);
+  if(!rows.length)return `<div class="pop">No ${SETN()} school is switched on.${K8M()?asg:''}</div>`;
+  return `<div class="pop"><p class="hint" style="margin:0 0 4px">${DLIM()?DL()+' '+(S.level==='elem'?'K–5':'6–8'):'K–8'} schools</p><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr${x.ok?'':' class="hint"'}><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot(x.s)}"></i> ${esc(schools()[x.s].name)}${x.ok?'':DLIM()?' (not open to this address)':' (not the assigned school)'}</td><td class="n">${x.w>=255?'over 75 min':f(x.w)}</td><td class="n">${x.b>=255?'over 45 min':f(x.b)}</td></tr>`).join('')}</table>${K8M()?asg:''}</div>`}
  const w=data[S.level+'_walk'],b=data[S.level+'_bike'],tm=(d,s)=>{for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===s)return d.t[idx*d.k+j];return 255};
  const ids=new Set();for(const d of [w,b])for(let j=0;j<d.k;j++){const s=d.o[idx*d.k+j];if(s!==255&&on[schools()[s].id])ids.add(s)}
  const rows=[...ids].map(s=>({s,w:tm(w,s),b:tm(b,s)})).sort((a,c)=>a.w-c.w||a.b-c.b).slice(0,6);
@@ -410,7 +415,7 @@ function schoolPopup(i){
  if(DLIM()){let h=`<div class="pop"><b style="font-size:15px">${esc(s.name)}</b><span class="tag t-dli">${dliName(dliAt(S.level,s.id,LASTSC)||S.lang)}</span>${dliTag(s)}`;if(dliNote(s))h+=`<p class="hint" style="margin:4px 0 0">${esc(dliNote(s))}</p>`;
   h+=`<table style="margin-top:6px"><tr><td>Area where it is the nearest ${DL()} ${lv} school (${md})</td><td class="n">${sqmi(all*cell)}</td></tr><tr><td>…and within ${S.lim[S.mode]} min</td><td class="n">${sqmi(within*cell)}</td></tr>`;
   if(home){const gg=M.grid,r=Math.floor((home.lat-gg.lat0)/gg.dlat),q=Math.floor((home.lng-gg.lon0)/gg.dlon),ok=r>=0&&q>=0&&r<gg.nr&&q<gg.nc,ff=v=>!ok?'—':v==null?'…':v>=255?'not near':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min';
-   h+=`<tr><td>From your pin: walk</td><td class="n">${ff(ok?dliTime(S.level,'walk',s.id,r*gg.nc+q):0)}</td></tr><tr><td>From your pin: bike</td><td class="n">${ff(ok?dliTime(S.level,'bike',s.id,r*gg.nc+q):0)}</td></tr>`}
+   h+=`<tr><td>From your pin: walk</td><td class="n">${ff(ok?setTime('walk',s.id,r*gg.nc+q):0)}</td></tr><tr><td>From your pin: bike</td><td class="n">${ff(ok?setTime('bike',s.id,r*gg.nc+q):0)}</td></tr>`}
   return h+`</table></div>`}
  let h=`<div class="pop"><b style="font-size:15px">${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${S.t1m&&s.t1?'<span class="tag t-t1">Title I</span>':''}${S.dlm&&dliOf(s)?`<span class="tag t-dli">${dliName(dliOf(s))}</span>`:''}`;
  const rc=ringsOf(s,S.level+'_current'),rp=ringsOf(s,S.level+'_proposed'),bchg=rc&&rp&&Math.abs(polyKm2(rc)-polyKm2(rp))>0.02*polyKm2(rc);
@@ -421,11 +426,11 @@ function schoolPopup(i){
   if(!rg){h+=`<tr><td>${label}</td><td class="n">none</td></tr>`;continue}
   h+=`<tr><td>${label}</td><td class="n">${sqmi(polyKm2(rg))}</td></tr>`;
   if(on&&LAST){const f=areaStats(rg,i);if(f!=null)h+=`<tr><td class="hint">…where it is the nearest (${md})</td><td class="n">${pct(f)}</td></tr>`}}
- if(on){const a=all*cell,w=within*cell;h+=`<tr><td>Area where it is the nearest ${lv} school (${md})</td><td class="n">${sqmi(a)}</td></tr><tr><td>…and within ${S.lim[S.mode]} min</td><td class="n">${sqmi(w)}</td></tr>`}
+ if(on){const a=all*cell,w=within*cell;h+=`<tr><td>Area where it is the nearest ${K8M()?'K–8':lv} school (${md})</td><td class="n">${sqmi(a)}</td></tr><tr><td>…and within ${S.lim[S.mode]} min</td><td class="n">${sqmi(w)}</td></tr>`}
  else h+=`<tr><td colspan="2" class="hint">This school is off, so it is not the nearest school for any area.</td></tr>`;
  if(home){const gg=M.grid,r=Math.floor((home.lat-gg.lat0)/gg.dlat),q=Math.floor((home.lng-gg.lon0)/gg.dlon),idx=r*gg.nc+q;
-  const tm=d=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not near'};
-  h+=`<tr><td>From your pin: walk</td><td class="n">${tm(data[S.level+'_walk'])}</td></tr><tr><td>From your pin: bike</td><td class="n">${tm(data[S.level+'_bike'])}</td></tr>`}
+  const tm=(d,md)=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';if(K8M()){const v=setTime(md,s.id,idx);return v==null?'…':v>=255?'not near':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not near'};
+  h+=`<tr><td>From your pin: walk</td><td class="n">${tm(data[S.level+'_walk'],'walk')}</td></tr><tr><td>From your pin: bike</td><td class="n">${tm(data[S.level+'_bike'],'bike')}</td></tr>`}
  return h+`</table></div>`}
 function clearHome(){if(home&&home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}
 function setHome(ll,open,label){if(home&&home.m)map.removeLayer(home.m);home={lat:ll.lat,lng:ll.lng};if(label)home.label=label;$('q').value=label||'';const m=L.circleMarker(ll,{pane:'pins',radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1}).addTo(map).bindPopup(()=>popup(L.latLng(home.lat,home.lng)));Object.defineProperty(home,'m',{value:m,enumerable:false});m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('.leaflet-popup-close-button');if(b)b.addEventListener('click',()=>{if(home&&home.m===m)clearHome()},{once:true})});if(open==='quiet')quietOpen(m);else if(open)m.openPopup();persist()}
@@ -463,7 +468,7 @@ function fitDistrict(){const rg=new Set(),pts=[];for(const lv of ['elem','middle
  for(const lv of ['elem','middle'])M.levels[lv].schools.forEach(s=>{if(rg.has(s.region)&&!HIDE[s.id])pts.push([s.lat,s.lon])});map.fitBounds(pts.length?pts:[[45.43,-122.84],[45.63,-122.53]],{padding:[16,16],animate:false})}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
  if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
-function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('asg').checked=S.asg;$('rad').checked=S.rad;$('rad2').checked=S.rad2;$('ppl').checked=S.ppl;$('t1m').checked=S.t1m;$('dlm').checked=S.dlm;for(const f of ['all','t1'])$('f-'+f).setAttribute('aria-pressed',S.foc===f);$('p-nbhd').setAttribute('aria-pressed',!DLIM());$('p-dli').setAttribute('aria-pressed',DLIM());$('langw').hidden=!DLIM();document.querySelectorAll('.langs input').forEach(x=>x.checked=x.dataset.l==='all'?S.lang.length===5:S.lang.includes(x.dataset.l));$('dlm').closest('label').hidden=DLIM();$('fh').hidden=S.foc==='all';$('fh').textContent=S.foc==='all'?'':`Hides the other schools, and the places whose ${ASGON()?'assigned':'nearest'} school is one of them. Trips do not change.`;$('asg').disabled=S.bnd==='none';$('asgt').textContent=DLIM()?'Only show trips to programs open to each place':'Only show the trip to the assigned school';$('asgh').textContent=DLIM()?dliAsgHint():S.bnd==='none'?'Show current or proposed boundaries to use this.':`Each place shows the trip to the school whose ${S.bnd} attendance area it is in, even if another school is closer.`;if(S.bnd!=='none'||S.view!=='heat'||!S.edges||S.asg||S.rad||S.rad2||S.ppl||S.t1m||(S.dlm&&!DLIM())||S.foc!=='all')$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to ${DLIM()?'a '+DL():'a neighborhood'} ${S.level==='elem'?'K–5':'6–8'} school?`}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem'&&!K8M());$('l-middle').setAttribute('aria-selected',S.level==='middle'&&!K8M());$('l-k8').setAttribute('aria-selected',K8M());document.querySelector('.tabs .prog').hidden=K8M();for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('asg').checked=S.asg;$('rad').checked=S.rad;$('rad2').checked=S.rad2;$('ppl').checked=S.ppl;$('t1m').checked=S.t1m;$('dlm').checked=S.dlm;for(const f of ['all','t1'])$('f-'+f).setAttribute('aria-pressed',S.foc===f);$('p-nbhd').setAttribute('aria-pressed',!DLIM());$('p-dli').setAttribute('aria-pressed',DLIM());$('langw').hidden=!DLIM();document.querySelectorAll('.langs input').forEach(x=>x.checked=x.dataset.l==='all'?S.lang.length===5:S.lang.includes(x.dataset.l));$('dlm').closest('label').hidden=DLIM();$('fh').hidden=S.foc==='all';$('fh').textContent=S.foc==='all'?'':`Hides the other schools, and the places whose ${ASGON()?'assigned':'nearest'} school is one of them. Trips do not change.`;$('asg').disabled=S.bnd==='none';$('asgt').textContent=DLIM()?'Only show trips to programs open to each place':'Only show the trip to the assigned school';$('asgh').textContent=DLIM()?dliAsgHint():S.bnd==='none'?'Show current or proposed boundaries to use this.':K8M()?`Each place shows the trip to the school whose ${S.bnd} 6–8 attendance area it is in, only where that school is an open K–8.`:`Each place shows the trip to the school whose ${S.bnd} attendance area it is in, even if another school is closer.`;if(S.bnd!=='none'||S.view!=='heat'||!S.edges||S.asg||S.rad||S.rad2||S.ppl||S.t1m||(S.dlm&&!DLIM())||S.foc!=='all')$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to ${K8M()?'a K–8 school (grades 6–8)':(DLIM()?'a '+DL():'a neighborhood')+' '+(S.level==='elem'?'K–5':'6–8')+' school'}?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
 async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
@@ -502,7 +507,8 @@ async function start(){
 }
 const set=(k,v)=>()=>{S[k]=v;setBtn();if(k==='level'||k==='view'||k==='prog'){list();refresh()}else{if(DLIM())pins();render()}};
 $('p-nbhd').onclick=set('prog','nbhd');$('p-dli').onclick=set('prog','dli');document.querySelector('.langs').addEventListener('change',e=>{const l=e.target.dataset.l;let v;if(l==='all')v=e.target.checked?'SMJRV':'S';else{const s=new Set(S.lang);e.target.checked?s.add(l):s.delete(l);v=[...'SMJRV'].filter(c=>s.has(c)).join('')||l}S.lang=v;setBtn();list();refresh()});
-$('l-elem').onclick=set('level','elem');$('l-middle').onclick=set('level','middle');
+const tab=(lv,pg)=>()=>{S.level=lv;if(pg)S.prog=pg;else if(K8M())S.prog='nbhd';setBtn();list();refresh()};
+$('l-elem').onclick=tab('elem');$('l-middle').onclick=tab('middle');$('l-k8').onclick=tab('middle','k8');
 $('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
 $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
 $('edges').onchange=e=>{S.edges=e.target.checked;render()};$('asg').onchange=e=>{S.asg=e.target.checked;setBtn();render()};$('rad').onchange=e=>{S.rad=e.target.checked;render()};$('rad2').onchange=e=>{S.rad2=e.target.checked;render()};$('ppl').onchange=e=>{S.ppl=e.target.checked;render()};$('t1m').onchange=e=>{S.t1m=e.target.checked;list();pins();render()};$('dlm').onchange=e=>{S.dlm=e.target.checked;list();pins();render()};for(const f of ['all','t1'])$('f-'+f).onclick=()=>{S.foc=f;setBtn();list();pins();render()};
@@ -526,7 +532,7 @@ $('list').addEventListener('focusin',e=>{const r=e.target.closest('.sch');if(r)h
 $('list').addEventListener('focusout',()=>hiPin(null));
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){(DLIM()?S.don:S.on)[S.level][id]=e.target.checked;counts();refresh()}});
 $('list').addEventListener('click',e=>{const t=e.target,on=(DLIM()?S.don:S.on)[S.level];
- if(t.dataset.solo){if(DLIM()){for(const id in DLI[S.level])if(inLang({id}))on[id]=id===t.dataset.solo}else schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
+ if(t.dataset.solo){if(DLIM()){for(const id in DLI[S.level])if(inLang({id}))on[id]=id===t.dataset.solo}else if(K8M()){for(const id of M.levels.middle.k8)on[id]=id===t.dataset.solo}else schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);setBtn();list();refresh()};
 $('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,asg:false,rad:false,rad2:false,ppl:false,t1m:false,dlm:false,foc:'all',prog:'nbhd',lang:'S',lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
