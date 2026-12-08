@@ -87,7 +87,7 @@ Then open <http://localhost:8000>.
 
 - [PPS superintendent's recommendation](https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview) to the school board, Nov. 13, 2026.
 - PPS regional summaries of the recommendation, Nov. 17, 2026.
-- [PPS Rightsizing School Finder](https://pdxschools.maps.arcgis.com/apps/instant/lookup/index.html?appid=d9ede2c73e56499c8f4a382ff0883683) boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.
+- [PPS Rightsizing School Finder](https://pdxschools.maps.arcgis.com/apps/instant/lookup/index.html?appid=d9ede2c73e56499c8f4a382ff0883683) boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I had Claude update the boundaries to reflect that change.
 - [City of Portland school attendance areas](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Boundary/MapServer/12).
 - Walking speed: Federal Highway Administration, [*Manual on Uniform Traffic Control Devices*](https://mutcd.fhwa.dot.gov/kno_11th_Edition.htm) (MUTCD), 11th edition, Section 4I.06. It times crosswalk signals for 3.5 feet per second.
 - Biking speed: AASHTO, *Guide for the Development of Bicycle Facilities* (4th edition, 2012), as used in the [Iowa DOT design manual](https://iowadot.gov/design-manual/chapter-12-pedestrian-and-bicycle-facilities/12b-3-street-bicycle-facilities-sudas). It uses 8 mph to time signals for slower riders, including children.
