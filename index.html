@@ -241,8 +241,8 @@ function asgGrid(){const key=S.level+'_'+S.bnd;if(ASGC[key])return ASGC[key];
    for(const rr of rings)for(let i=0,j=rr.length-1;i<rr.length;j=i++){const[xi,yi]=rr[i],[xj,yj]=rr[j];if((yi>y)!==(yj>y))xs.push(xi+(y-yi)*(xj-xi)/(yj-yi))}
    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const q0=Math.max(0,Math.ceil((xs[k]-g.lon0)/g.dlon-.5)),q1=Math.min(g.nc-1,Math.floor((xs[k+1]-g.lon0)/g.dlon-.5));for(let q=q0;q<=q1;q++)A[r*g.nc+q]=si}}}
  return ASGC[key]=A}
-function best(idx){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
- if(ASGON()){const a=asgGrid()[idx];if(a<0||!on[schools()[a].id])return[255,-1];for(let j=0;j<K;j++)if(d.o[idx*K+j]===a)return[d.t[idx*K+j],a];const v=exMap().get(idx);return v==null?[255,-1]:[v,a]}
+function best(idx,nearest){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
+ if(!nearest&&ASGON()){const a=asgGrid()[idx];if(a<0||!on[schools()[a].id])return[255,-1];for(let j=0;j<K;j++)if(d.o[idx*K+j]===a)return[d.t[idx*K+j],a];const v=exMap().get(idx);return v==null?[255,-1]:[v,a]}
  for(let j=0;j<K;j++){const s=d.o[idx*K+j];if(s===255)continue;const t=d.t[idx*K+j];if(t<m&&on[schools()[s].id]){m=t;k=s}}return [m,k]}
 
 function livePopups(){const ls=[...(pinLayer?pinLayer.getLayers():[]),home&&home.m].filter(Boolean);for(const l of ls)if(l.isPopupOpen&&l.isPopupOpen()){const pp=l.getPopup(),ap=pp.options.autoPan;pp.options.autoPan=false;pp.update();pp.options.autoPan=ap}}
@@ -262,7 +262,8 @@ function render(){queueMicrotask(livePopups);
  ctx.putImageData(img,0,0);
  const bounds=[[g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]];
  if(overlay)overlay.setUrl(c.toDataURL());else overlay=L.imageOverlay(c.toDataURL(),bounds,{pane:'heat',opacity:.78}).addTo(map);
- edges(near);drawBnd();legend();persist();
+ let nearE=near;if(ASGON()){nearE=new Int16Array(N).fill(-1);for(let idx=0;idx<N;idx++)nearE[idx]=best(idx,true)[1]}
+ edges(nearE);drawBnd();legend();persist();
  if(recol&&S.view==='near'){list();pins()}
 }
 function edges(near){
