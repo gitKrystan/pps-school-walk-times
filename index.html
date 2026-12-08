@@ -275,11 +275,13 @@ function legend(){
  $('ticks').innerHTML=bands.map(b=>`<span style="left:${at(b)}%">${b}</span>`).join('');
  $('legnote').textContent=S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
 }
+function counts(){const on=S.on[S.level],cnt={};schools().forEach(s=>{if(HIDE[s.id])return;const c=cnt[s.region]||(cnt[s.region]=[0,0]);if(!LOT[s.id])c[1]++;if(on[s.id])c[0]++});
+ document.querySelectorAll('#list .rg').forEach(b=>{const[n,t]=cnt[b.dataset.rg]||[0,0];b.querySelector('.rgn').textContent=n===t?`${n} open`:`${n} open, ${t} today`})}
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
  const rows=ss.map((s,i)=>[s,i]).filter(([s])=>!HIDE[s.id]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
- let rg=null;const cnt={};rows.forEach(([s])=>{const c=cnt[s.region]||(cnt[s.region]=[0,0]);c[1]++;if(!on[s.id]&&!LOT[s.id])c[0]++});
- $('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?(rg?'</div>':'')+`<button class="rg" data-rg="${s.region}" aria-expanded="${OPEN.has(s.region)}"><span class="car">▸</span>${esc(RGN[rg=s.region])}<span class="rgn">${(([n,t])=>n?`${n} of ${t} close${n===1?'s':''}`:'none close')(cnt[s.region])}</span></button><div class="rgb"${OPEN.has(s.region)?'':' hidden'}>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('')+(rg?'</div>':'');
+ let rg=null;
+ $('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?(rg?'</div>':'')+`<button class="rg" data-rg="${s.region}" aria-expanded="${OPEN.has(s.region)}"><span class="car">▸</span>${esc(RGN[rg=s.region])}<span class="rgn"></span></button><div class="rgb"${OPEN.has(s.region)?'':' hidden'}>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('')+(rg?'</div>':'');counts();
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -369,6 +371,7 @@ async function start(){
  map.attributionControl.addAttribution('© OpenStreetMap contributors');
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13);const z=map.getZoom();map.getContainer().classList.toggle('far3',z<11);map.getContainer().style.setProperty('--lfs',(z>=14?13:z>=13?12:z>=12?11:10)+'px');
   if(pinLayer)pinLayer.eachLayer(m=>{if(!m.setRadius)return;m.setRadius(PR());if(m.options.fill!==false)m.setStyle({weight:PW()});const t=m.getTooltip();if(t){t.options.offset=L.point(PR(),0);t.update()}})};map.on('zoomend',zf);zf();
+ {const g=M.grid,GB=L.latLngBounds([g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]);const lim=()=>map.setMinZoom(Math.max(9,map.getBoundsZoom(GB)));map.setMaxBounds(GB);map.options.maxBoundsViscosity=1;lim();map.on('resize',lim)}
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
  fitDistrict();
  if(matchMedia('(max-width:700px)').matches)$('trust').open=false;
@@ -402,7 +405,7 @@ $('list').addEventListener('mouseover',e=>{const r=e.target.closest('.sch');hiPi
 $('list').addEventListener('mouseleave',()=>hiPin(null));
 $('list').addEventListener('focusin',e=>{const r=e.target.closest('.sch');if(r)hiPin(r.querySelector('input').dataset.id)});
 $('list').addEventListener('focusout',()=>hiPin(null));
-$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on[S.level][id]=e.target.checked;refresh()}});
+$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on[S.level][id]=e.target.checked;counts();refresh()}});
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
