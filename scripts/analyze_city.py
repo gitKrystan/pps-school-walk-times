@@ -34,7 +34,7 @@ wet=prep(unary_union(w.geometry.values).buffer(0))
 is_wet=np.array([wet.contains(Point(x,y)) for x,y in zip(clon,clat)])
 print('grid',nr,nc,'wet',is_wet.sum(),flush=True)
 L=levels()
-if "--kid" in sys.argv: A.KID_NOLANE=True; L={"elem":L["elem"]}
+if "--kid" in sys.argv: A.KID_NOLANE=True
 _B=json.load(open('out/basemap.json'))
 FWY=shapely.STRtree([LineString(p) for c,n,p in _B['roads'] if c in (4,5) and len(p)>1])
 print('freeway barrier lines',len(FWY.geometries),flush=True)
