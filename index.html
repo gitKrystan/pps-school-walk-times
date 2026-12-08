@@ -57,7 +57,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .pop th{font-size:12px;color:var(--muted);text-align:right;font-weight:600;padding:0 6px}
 .lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
 .lbl::before{display:none}.hotpin{filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
-.far2 .lbl{display:none}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
+.far2 .lbl{display:none}.bnds.far2 .lbl{display:block;font-size:11px}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
 #scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere}
@@ -258,7 +258,7 @@ function edges(near){
  L.polyline(segs,{pane:'edges',color:css('--edge'),weight:2,opacity:.85,interactive:false}).addTo(edgeLayer);
 }
 function drawBnd(){
- bndLayer.clearLayers();if(S.bnd==='none')return;
+ bndLayer.clearLayers();map.getContainer().classList.toggle('bnds',S.bnd!=='none');if(S.bnd==='none')return;
  const c=css('--bnd'),h=css('--bg');BD[S.level+'_'+S.bnd].forEach(([n,rings,[x,y]])=>{const ll=rings.map(r=>r.map(([a,b])=>[b,a]));
   L.polygon(ll,{pane:'bnd',fill:false,color:h,weight:4.5,opacity:.45,interactive:false}).addTo(bndLayer);
   L.polygon(ll,{pane:'bnd',fill:false,color:c,weight:1.8,dashArray:'6 4',lineCap:'butt',opacity:1,interactive:false}).addTo(bndLayer);});
