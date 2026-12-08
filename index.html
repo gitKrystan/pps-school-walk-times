@@ -42,7 +42,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .sch b{font-weight:600}.sch small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .sch button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:1px 4px;opacity:0;position:absolute;right:0;top:5px;background:var(--panel)}
 .sch:hover button,.sch button:focus-visible{opacity:1}.sch button:hover{color:var(--ink);text-decoration:underline}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}.acts{display:flex;gap:14px}
+.rg{margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .leaflet-container{font:inherit;background:var(--land)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--panel);color:var(--ink)}
@@ -98,13 +99,13 @@ a{color:var(--acc)}
  <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
-  <div><div class="row"><p class="cap">Which schools are open</p><button id="share">Copy link</button></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
+  <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share">Copy link</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
     <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
   <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
   <div><label class="t" for="lim"><span>Shade up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
   <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p></div>
-  <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it.</p>
+  <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Grouped by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
  </aside>
 </div>
@@ -122,12 +123,12 @@ a{color:var(--acc)}
  <p class="hint" style="margin-top:6px">Walking delays. Biking delays are about 15% shorter. A signal or crosswalk counts if it's mapped within 100 feet.</p></div>
  <div><h2>What the plan changes</h2>
  <p><a href="https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview">Read PPS's overview of the recommendation</a>.</p>
- <p><b>Closing in 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.<br><b>Closing in 2028:</b> Irvington, Lewis, Marysville, Rose City Park and Woodmere.</p>
+ <p><b>Closing in 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.<br><b>Closing in 2028:</b> Irvington, Lewis, Marysville, Rose City Park and Woodmere. Beverly Cleary’s K-5 spends 2027–28 in the Irvington building, then moves back to its own building when Irvington closes.</p>
  <p><b>Becoming K-5 in 2027:</b> Beverly Cleary (6–8 to Beaumont), Laurelhurst (Mt. Tabor), Sunnyside (Hosford), Faubion (Ockley Green), Vernon (Harriet Tubman) and César Chávez (George). <b>In 2028:</b> Bridger (Harrison Park).</p>
  <p><b>Not modeled yet:</b> moves of dual language immersion (DLI) programs. I may add them soon.</p>
  <p>The school board votes Dec. 15, 2026.</p>
  <p>Nearest isn't the same as assigned. Your assigned school comes from the attendance boundary, which you can turn on above.</p>
- <p class="hint">Sources: the superintendent's recommendation to the board, Nov. 13, 2026; the City of Portland's school attendance areas; PPS's “rightsizing” boundary map. That map leaves out Laurelhurst's grades 6–8 moving to Mt. Tabor, so that change was drawn in by hand. Street data © OpenStreetMap contributors.</p></div>
+ <p class="hint">Sources: the superintendent's recommendation to the board, Nov. 13, 2026; the City of Portland's school attendance areas; PPS's “rightsizing” boundary map and regional summaries, Nov. 17, 2026. That map leaves out Laurelhurst's grades 6–8 moving to Mt. Tabor, so that change was drawn in by hand. Street data © OpenStreetMap contributors.</p></div>
 </div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
@@ -136,6 +137,7 @@ const RAMP=['#0b6e4f','#3a9a5b','#86c06c','#d7d96a','#f0b54a','#e5763a','#c43d4b
 const ART='https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq';
 const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
 const C27=['beach','peninsula','sabin','creston','buckman'],C28=['irvington','rosecitypark','lewis','marysville','woodmere'];
+const RGN={cf:'Cleveland / Franklin',gm:'Grant / McDaniel',jr:'Jefferson / Roosevelt',wl:'Wells / Lincoln'},RGO=Object.keys(RGN);
 const E27=['cleary','laurelhurst','sunnyside','faubion','vernon','chavez'];
 const TAGS={elem:{},middle:{}};
 C27.forEach(i=>TAGS.elem[i]=['Closes 2027','close']);C28.forEach(i=>TAGS.elem[i]=['Closes 2028','close']);
@@ -232,8 +234,8 @@ function legend(){
 }
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
- const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>a[0].name.localeCompare(b[0].name));
- $('list').innerHTML=rows.map(([s,i])=>{const t=T[s.id];return `<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${col(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`}).join('');
+ const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
+ let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<p class="rg">${esc(RGN[rg=s.region])}</p>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${col(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -317,6 +319,7 @@ async function start(){
  map=L.map('map',{preferCanvas:true,minZoom:10,maxZoom:18,zoomSnap:.05,zoomDelta:1}).setView([45.525,-122.665],12);
  [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
  map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
+ let popWas=false;map.on('preclick',()=>{popWas=!!map.getContainer().querySelector('.leaflet-popup')});
  map.attributionControl.addAttribution('© OpenStreetMap contributors');
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13)};map.on('zoomend',zf);zf();
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
@@ -324,7 +327,7 @@ async function start(){
  if(matchMedia('(max-width:700px)').matches)$('trust').open=false;
  $('trust').addEventListener('toggle',()=>{if(!matchMedia('(max-width:700px)').matches)$('trust').open=true});
  if(HASHOK)restore(false);else if(saved&&saved.home)setHome(L.latLng(saved.home.lat,saved.home.lng),false,saved.home.label);
- map.on('click',e=>setHome(e.latlng,true));map.on('moveend',()=>writeHash());writeHash();
+ map.on('click',e=>{if(popWas){popWas=false;return}setHome(e.latlng,true)});map.on('moveend',()=>writeHash());writeHash();
  const rebase=()=>setTimeout(()=>{basemap();render()},0);try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rebase)}catch(e){}
  new MutationObserver(rebase).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  st.remove();
@@ -339,6 +342,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
+$('reset').onclick=()=>{map.closePopup();Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:20,bike:10}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens exactly this view, pin included.'}
  catch(e){m.textContent='Copy this link: '+url}};
