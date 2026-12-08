@@ -300,7 +300,7 @@ async function start(){
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13)};map.on('zoomend',zf);zf();
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
  if(HASHOK)restore(false);else if(saved&&saved.home)setHome(L.latLng(saved.home.lat,saved.home.lng),false,saved.home.label);
- map.on('click',e=>setHome(e.latlng,true));map.on('moveend',()=>writeHash());
+ map.on('click',e=>setHome(e.latlng,true));map.on('moveend',()=>writeHash());writeHash();
  const rebase=()=>setTimeout(()=>{basemap();render()},0);try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rebase)}catch(e){}
  new MutationObserver(rebase).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  st.remove();

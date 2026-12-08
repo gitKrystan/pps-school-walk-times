@@ -2,6 +2,36 @@
 
 An interactive map of walking and biking times to Portland Public Schools K–5 and 6–8 schools: today, and under the superintendent's 2026 “rightsizing” school closure plan (closures in fall 2027 and 2028, plus K-8s that become K-5).
 
+## Try it
+
+**[Open the map](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq)**
+
+Every setting is saved in the part of the link after the `#`, so you can share an exact view. Some examples:
+
+| View | Link |
+| --- | --- |
+| K–5, walking, schools open today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-10-today) |
+| K–5, walking, fall 2027 closures | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-10-p27) |
+| K–5, walking, full plan (fall 2028) | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-10-p28) |
+| K–5 nearest school today, with current attendance boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnc1-20-10-today) |
+| K–5 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnp1-20-10-p28) |
+| K–5 within a 10-minute walk under the full plan | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-10-10-p28) |
+| 6–8, biking, today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-20-10-today) |
+| 6–8, biking, full plan | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-20-10-p28) |
+| 6–8 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbnp1-20-10-p28) |
+| Custom: full plan but Buckman stays open, zoomed in on inner Southeast | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-10-p28-t0c-v-14-6po-hwg) |
+
+How the link reads, using `#v2-kwhn1-20-10-p28-t0c-v-14-6po-hwg`:
+
+- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes.
+- `20-10`: how many minutes to shade for walking, then biking.
+- `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
+- `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
+- `v-14-6po-hwg`: optional. Map zoom and center.
+- `a-…`: optional. A pinned address, added when you search or click the map.
+
+The **Copy link** button builds these for you.
+
 ## Is this AI slop? Why should I trust it?
 
 I made this with Claude, an AI model. I waited and waited for PPS to publish an analysis like this, and they haven't. So I made my own for people to tinker with.
