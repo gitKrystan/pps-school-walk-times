@@ -62,7 +62,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .find input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink)}
 .find input:focus-visible{outline:2px solid var(--acc);outline-offset:0}
 #qres{display:flex;flex-direction:column;margin-top:4px}#qres button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}#qres button:hover,#qres button:focus-visible{background:var(--line)}
-.dg{display:grid;gap:8px}.dg>.seg{margin-bottom:2px}.hint.ind{margin:-4px 0 0 26px}.sub{font-size:13px;font-weight:600;margin:4px 0 -4px}.sw{display:inline-block;flex:none;box-sizing:border-box;width:13px;height:13px;margin:3px -2px 0 0;border:2.5px solid;border-radius:50%}.ln{display:inline-block;flex:none;width:16px;margin:9px -2px 0 0;border-top:2px solid var(--ink);opacity:.75}.ln.dash{border-top-style:dashed}.chk:has(input:disabled){opacity:.5}
+[hidden]{display:none!important}.dg{display:grid;gap:8px}.dg>.seg{margin-bottom:2px}.hint.ind{margin:-4px 0 0 26px}.sub{font-size:13px;font-weight:600;margin:4px 0 -4px}.sw{display:inline-block;flex:none;box-sizing:border-box;width:13px;height:13px;margin:3px -2px 0 0;border:2.5px solid;border-radius:50%}.ln{display:inline-block;flex:none;width:16px;margin:9px -2px 0 0;border-top:2px solid var(--ink);opacity:.75}.ln.dash{border-top-style:dashed}.chk:has(input:disabled){opacity:.5}
 .disp summary{cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);list-style:none}.disp summary::-webkit-details-marker{display:none}.disp summary::before{content:"▸ ";display:inline-block;width:1em}.disp[open] summary::before{content:"▾ "}.dispin{display:grid;gap:22px;margin-top:12px}
 .cap{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;max-width:1240px}
@@ -111,7 +111,7 @@ a{color:var(--acc)}
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div class="dg"><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div>
    <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
-   <label class="chk" id="asgl"><input type="checkbox" id="asg"> Only show the trip to the assigned school</label><p class="hint ind" id="asgh"></p></div>
+   <label class="chk" id="asgl"><input type="checkbox" id="asg"> <span id="asgt">Only show the trip to the assigned school</span></label><p class="hint ind" id="asgh"></p></div>
   <div class="dg"><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div>
 </div>
   <div class="dg"><p class="cap">School programs</p>
@@ -192,10 +192,25 @@ function dliPreset(n,lv){const o={};for(const id in DLI[lv])o[id]=!!dliAt(lv,id,
 const DD={};async function gunzip(u){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
 function dliGet(lv,md){const k=lv+'_'+md,v=DD[k];if(v instanceof Uint8Array)return v;if(!v){DD[k]='wait';getBin(`dli_${k}.txt`).then(gunzip).then(u=>{DD[k]=u;if(DLIM()){list();refresh();livePopups()}}).catch(()=>{DD[k]='err'})}return null}
 const dliRow=(lv,id)=>M.levels[lv].dli.indexOf(id);
+// Who can use each DLI program, for the "only programs open to this address" option.
+// Today (PPS DLI enrollment FAQ, 2026): James John, Rigler, Scott and Sitton Spanish take only students in their attendance area; other programs are open district-wide.
+// Under the plan (Nov. 13, 2026 recommendation): Spanish is one hub per region (North, Northeast, Southeast, West); other languages stay open district-wide.
+const DHOOD={elem:{jamesjohn:1,rigler:1,scott:1,sitton:1},middle:{}};
+const DREG={elem:{chavez:'jr',rigler:'gm',lent:'cf',ainsworth:'wl'},middle:{george:'jr',roseway:'gm',kellogg:'cf',westsylvan:'wl'}};
+const RGW={jr:'North',gm:'Northeast',cf:'Southeast',wl:'West'};
+function dliRule(lv,id){if(S.lang!=='S')return 0;const has=dliAt(lv,id,LASTSC).includes('S');if(LASTSC!=='today'&&(has||!DHOOD[lv][id])&&DREG[lv][id])return DREG[lv][id];if(LASTSC==='today'||!has)return DHOOD[lv][id]?1:0;return 0}
+function dliAsgHint(){const src=' <a href="https://www.pps.net/departments/dual-language/how-to-apply">Source</a>.';if(S.bnd==='none')return 'Show current or proposed boundaries to use this.';
+ if(S.lang!=='S')return `${LANG[S.lang]} DLI is open to families across the district, so this has no effect.`+src;
+ const b=`the address’s ${S.bnd} ${S.level==='elem'?'K–5':'6–8'} attendance area`;
+ if(LASTSC==='today')return (S.level==='elem'?`Today, the James John, Rigler, Scott and Sitton Spanish programs take only students who live in their own attendance area (using ${b}). The others are open to all, with priority for their neighborhood.`:'Today, middle school Spanish DLI students continue from their K–5 program, so this has no effect.')+src;
+ const L=S.level==='elem'?'César Chávez, Rigler, Lent and Ainsworth':'George, Roseway Heights, Kellogg and West Sylvan';
+ return `Under the plan, Spanish DLI has one school per region: ${L} for North, Northeast, Southeast and West. Each address goes to the school for its high school region (from ${b}).`+' <a href="https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview">Source</a>.'}
+const DASG=()=>S.asg&&S.bnd!=='none'&&DLIM();
+function dliOK(rule,i,idx){if(!rule)return true;const a=asgGrid()[idx];if(a<0)return false;return rule===1?a===i:schools()[a].region===rule}
 function dliTime(lv,md,id,idx){const D=dliGet(lv,md),j=dliRow(lv,id);return D&&j>=0?D[j*M.grid.nr*M.grid.nc+idx]:null}
 // schools counted as open: the checked neighborhood schools, or in the DLI view the checked schools with the chosen language
 let ONC={},DSET=[],DCUR=null;function syncOn(){if(!DLIM()){ONC=S.on[S.level];DSET=[];return}
- ONC={};DSET=[];DCUR=dliGet(S.level,S.mode);schools().forEach((s,i)=>{if(inLang(s)&&S.don[S.level][s.id]){ONC[s.id]=true;DSET.push([dliRow(S.level,s.id),i])}})}
+ ONC={};DSET=[];DCUR=dliGet(S.level,S.mode);schools().forEach((s,i)=>{if(inLang(s)&&S.don[S.level][s.id]){ONC[s.id]=true;DSET.push([dliRow(S.level,s.id),i,dliRule(S.level,s.id)])}})}
 const forced=s=>false;
 function focMask(){if(S.foc==='all'&&!DLIM())return null;return schools().map(s=>(!DLIM()||inLang(s))&&(S.foc!=='t1'||!!s.t1))}const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
 const C27=['beach','peninsula','sabin','creston','buckman'],C28=['irvington','rosecitypark','lewis','marysville','woodmere'];
@@ -284,7 +299,7 @@ function asgGrid(){const key=S.level+'_'+S.bnd;if(ASGC[key])return ASGC[key];
    for(const rr of rings)for(let i=0,j=rr.length-1;i<rr.length;j=i++){const[xi,yi]=rr[i],[xj,yj]=rr[j];if((yi>y)!==(yj>y))xs.push(xi+(y-yi)*(xj-xi)/(yj-yi))}
    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const q0=Math.max(0,Math.ceil((xs[k]-g.lon0)/g.dlon-.5)),q1=Math.min(g.nc-1,Math.floor((xs[k+1]-g.lon0)/g.dlon-.5));for(let q=q0;q<=q1;q++)A[r*g.nc+q]=si}}}
  return ASGC[key]=A}
-function best(idx,nearest){if(DLIM()){const D=DCUR,N=M.grid.nr*M.grid.nc;let m=255,k=-1;if(D)for(const[j,i]of DSET){const t=D[j*N+idx];if(t<m){m=t;k=i}}return[m,k]}
+function best(idx,nearest){if(DLIM()){const D=DCUR,N=M.grid.nr*M.grid.nc;let m=255,k=-1;const ck=!nearest&&DASG();if(D)for(const[j,i,ru]of DSET){if(ck&&!dliOK(ru,i,idx))continue;const t=D[j*N+idx];if(t<m){m=t;k=i}}return[m,k]}
  const d=data[S.level+'_'+S.mode],K=d.k,on=ONC;let m=255,k=-1;
  if(!nearest&&ASGON()){const a=asgGrid()[idx];if(a<0||!on[schools()[a].id])return[255,-1];for(let j=0;j<K;j++)if(d.o[idx*K+j]===a)return[d.t[idx*K+j],a];const v=exMap().get(idx);return v==null?[255,-1]:[v,a]}
  for(let j=0;j<K;j++){const s=d.o[idx*K+j];if(s===255)continue;const t=d.t[idx*K+j];if(t<m&&on[schools()[s].id]){m=t;k=s}}return [m,k]}
@@ -297,7 +312,7 @@ function render(){syncOn();queueMicrotask(livePopups);
  const near=new Int16Array(N).fill(-1),mins=new Uint8Array(N).fill(255);LAST={near,mins};
  if(DLIM()&&!DCUR)$('legnote').textContent='Loading DLI travel times…';
  for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k>=0){near[idx]=k;mins[idx]=m}}
- const ck=S.prog+S.lang+S.level+S.mode+JSON.stringify(ONC)+(ASGON()?S.bnd:''),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
+ const ck=S.prog+S.lang+S.level+S.mode+JSON.stringify(ONC)+(DASG()?S.bnd+LASTSC:'')+(ASGON()?S.bnd:''),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
  const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
  const FM=focMask();
  for(let idx=0;idx<N;idx++){const k=near[idx],m=mins[idx];if(k<0||m>lim)continue;if(FM&&!FM[k])continue;
@@ -308,7 +323,7 @@ function render(){syncOn();queueMicrotask(livePopups);
  ctx.putImageData(img,0,0);
  const bounds=[[g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]];
  if(overlay)overlay.setUrl(c.toDataURL());else overlay=L.imageOverlay(c.toDataURL(),bounds,{pane:'heat',opacity:.78}).addTo(map);
- let nearE=near;if(ASGON()){nearE=new Int16Array(N).fill(-1);for(let idx=0;idx<N;idx++)nearE[idx]=best(idx,true)[1]}
+ let nearE=near;if(ASGON()||DASG()){nearE=new Int16Array(N).fill(-1);for(let idx=0;idx<N;idx++)nearE[idx]=best(idx,true)[1]}
  edges(nearE,FM);drawBnd();radii();legend();persist();
  if(recol&&S.view==='near'){list();pins()}
 }
@@ -341,7 +356,7 @@ function legend(){
  $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
  $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
  $('ticks').innerHTML=bands.map(b=>`<span style="left:${at(b)}%">${b}</span>`).join('');
- const LN=DLIM()?LANG[S.lang]+' DLI school':'school';$('legnote').textContent=DLIM()&&!DCUR?'Loading DLI travel times…':DLIM()?(S.view==='heat'?`Minutes to the nearest open ${LN}. Places farther than this are not shaded.`:`Each area has the color of its nearest ${LN}. A lighter color means a longer trip. Places farther than this are not shaded.`):ASGON()?(S.view==='heat'?'Minutes to the assigned school. Places farther than this are not shaded.':'Each area has the color of its assigned school. A lighter color means a longer trip. Places farther than this are not shaded.'):S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
+ const LN=DLIM()?LANG[S.lang]+' DLI school':'school';$('legnote').textContent=DLIM()&&!DCUR?'Loading DLI travel times…':DLIM()?(S.view==='heat'?`Minutes to the nearest open ${LN}${DASG()?' this address can use':''}. Places farther than this are not shaded.`:`Each area has the color of its nearest ${LN}. A lighter color means a longer trip. Places farther than this are not shaded.`):ASGON()?(S.view==='heat'?'Minutes to the assigned school. Places farther than this are not shaded.':'Each area has the color of its assigned school. A lighter color means a longer trip. Places farther than this are not shaded.'):S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
 }
 function counts(){const D=DLIM(),on=D?S.don[S.level]:S.on[S.level],tp=D?dliPreset('today',S.level):null,cnt={};schools().forEach(s=>{if(HIDE[s.id]||(D&&!inLang(s)))return;const c=cnt[s.region]||(cnt[s.region]=[0,0]);if(D?tp[s.id]:!LOT[s.id])c[1]++;if(on[s.id])c[0]++});
  document.querySelectorAll('#list .rg').forEach(b=>{const[n,t]=cnt[b.dataset.rg]||[0,0];b.querySelector('.rgn').textContent=n===t?`${n} open`:`${n} open, ${t} today`})}
@@ -358,9 +373,9 @@ function popup(ll){
  const a1=assigned(ll,S.level+'_current'),a2=assigned(ll,S.level+'_proposed'),lvn=S.level==='elem'?'Elementary':'Middle';
  const lvn2=S.level==='elem'?'K–5':'6–8';const asg=(a1||a2)?`<p class="hint" style="margin:6px 0 0">${lvn2} school assigned here: <b>${esc(a1||'none')}</b> now${a2&&a2!==a1?`, <b>${esc(a2)}</b> under the plan`:a2?', unchanged under the plan':''}</p>`:'';
  const idx=r*g.nc+q,on=ONC,f=v=>v==null?'…':v>=255?'—':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min';
- if(DLIM()){const rows=DSET.map(([,s])=>({s,w:dliTime(S.level,'walk',schools()[s].id,idx),b:dliTime(S.level,'bike',schools()[s].id,idx)})).sort((a,c)=>(S.mode==='walk'?(a.w??255)-(c.w??255):(a.b??255)-(c.b??255))).slice(0,6);
+ if(DLIM()){const rows=DSET.map(([,s,ru])=>({s,ok:!DASG()||dliOK(ru,s,idx),w:dliTime(S.level,'walk',schools()[s].id,idx),b:dliTime(S.level,'bike',schools()[s].id,idx)})).sort((a,c)=>(S.mode==='walk'?(a.w??255)-(c.w??255):(a.b??255)-(c.b??255))).slice(0,6);
   if(!rows.length)return `<div class="pop">No ${LANG[S.lang]} DLI school is switched on.</div>`;
-  return `<div class="pop"><p class="hint" style="margin:0 0 4px">${LANG[S.lang]} DLI ${S.level==='elem'?'K–5':'6–8'} schools</p><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot(x.s)}"></i> ${esc(schools()[x.s].name)}</td><td class="n">${x.w>=255?'over 75 min':f(x.w)}</td><td class="n">${x.b>=255?'over 45 min':f(x.b)}</td></tr>`).join('')}</table></div>`}
+  return `<div class="pop"><p class="hint" style="margin:0 0 4px">${LANG[S.lang]} DLI ${S.level==='elem'?'K–5':'6–8'} schools</p><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr${x.ok?'':' class="hint"'}><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot(x.s)}"></i> ${esc(schools()[x.s].name)}${x.ok?'':' (not open to this address)'}</td><td class="n">${x.w>=255?'over 75 min':f(x.w)}</td><td class="n">${x.b>=255?'over 45 min':f(x.b)}</td></tr>`).join('')}</table></div>`}
  const w=data[S.level+'_walk'],b=data[S.level+'_bike'],tm=(d,s)=>{for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===s)return d.t[idx*d.k+j];return 255};
  const ids=new Set();for(const d of [w,b])for(let j=0;j<d.k;j++){const s=d.o[idx*d.k+j];if(s!==255&&on[schools()[s].id])ids.add(s)}
  const rows=[...ids].map(s=>({s,w:tm(w,s),b:tm(b,s)})).sort((a,c)=>a.w-c.w||a.b-c.b).slice(0,6);
@@ -438,7 +453,7 @@ function fitDistrict(){const rg=new Set(),pts=[];for(const lv of ['elem','middle
  for(const lv of ['elem','middle'])M.levels[lv].schools.forEach(s=>{if(rg.has(s.region)&&!HIDE[s.id])pts.push([s.lat,s.lon])});map.fitBounds(pts.length?pts:[[45.43,-122.84],[45.63,-122.53]],{padding:[16,16],animate:false})}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
  if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
-function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('asg').checked=S.asg;$('rad').checked=S.rad;$('rad2').checked=S.rad2;$('t1m').checked=S.t1m;$('dlm').checked=S.dlm;for(const f of ['all','t1'])$('f-'+f).setAttribute('aria-pressed',S.foc===f);$('p-nbhd').setAttribute('aria-pressed',!DLIM());$('p-dli').setAttribute('aria-pressed',DLIM());$('langw').hidden=!DLIM();$('lang').value=S.lang;$('dlm').disabled=DLIM();$('fh').hidden=S.foc==='all';$('fh').textContent=S.foc==='all'?'':`Hides the other schools, and the places whose ${ASGON()?'assigned':'nearest'} school is one of them. Trips do not change.`;$('asg').disabled=S.bnd==='none'||DLIM();$('asgh').textContent=DLIM()?'Not used for DLI: students enroll by program, not by home address.':S.bnd==='none'?'Show current or proposed boundaries to use this.':`Each place shows the trip to the school whose ${S.bnd} attendance area it is in, even if another school is closer.`;if(S.bnd!=='none'||S.view!=='heat'||!S.edges||S.asg||S.rad||S.rad2||S.t1m||(S.dlm&&!DLIM())||S.foc!=='all')$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to ${DLIM()?'a '+LANG[S.lang]+' DLI':'a neighborhood'} ${S.level==='elem'?'K–5':'6–8'} school?`}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('asg').checked=S.asg;$('rad').checked=S.rad;$('rad2').checked=S.rad2;$('t1m').checked=S.t1m;$('dlm').checked=S.dlm;for(const f of ['all','t1'])$('f-'+f).setAttribute('aria-pressed',S.foc===f);$('p-nbhd').setAttribute('aria-pressed',!DLIM());$('p-dli').setAttribute('aria-pressed',DLIM());$('langw').hidden=!DLIM();$('lang').value=S.lang;$('dlm').closest('label').hidden=DLIM();$('fh').hidden=S.foc==='all';$('fh').textContent=S.foc==='all'?'':`Hides the other schools, and the places whose ${ASGON()?'assigned':'nearest'} school is one of them. Trips do not change.`;$('asg').disabled=S.bnd==='none';$('asgt').textContent=DLIM()?'Only count DLI programs each address can use':'Only show the trip to the assigned school';$('asgh').innerHTML=DLIM()?dliAsgHint():S.bnd==='none'?'Show current or proposed boundaries to use this.':`Each place shows the trip to the school whose ${S.bnd} attendance area it is in, even if another school is closer.`;if(S.bnd!=='none'||S.view!=='heat'||!S.edges||S.asg||S.rad||S.rad2||S.t1m||(S.dlm&&!DLIM())||S.foc!=='all')$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to ${DLIM()?'a '+LANG[S.lang]+' DLI':'a neighborhood'} ${S.level==='elem'?'K–5':'6–8'} school?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
 async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
@@ -502,7 +517,7 @@ $('list').addEventListener('focusout',()=>hiPin(null));
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){(DLIM()?S.don:S.on)[S.level][id]=e.target.checked;counts();refresh()}});
 $('list').addEventListener('click',e=>{const t=e.target,on=(DLIM()?S.don:S.on)[S.level];
  if(t.dataset.solo){if(DLIM()){for(const id in DLI[S.level])if(inLang({id}))on[id]=id===t.dataset.solo}else schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
-for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
+for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);setBtn();list();refresh()};
 $('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,asg:false,rad:false,rad2:false,t1m:false,dlm:false,foc:'all',lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens the map just as you see it now'+(home?', with your pin.':'.');clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,4000)}
