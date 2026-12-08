@@ -42,6 +42,16 @@ If you find a bug, [open an issue](../../issues). I may or may not fix it, depen
 
 **Really, you should be asking PPS for this information.**
 
+## Why this exists, and other maps like it
+
+PPS's documents say the district looked at who lives within 1 and 1.5 miles of each school. The only method they've published draws circles around schools, which measures straight-line distance. Freeways, rivers and rail lines make that misleading: a house just across I-5 from a school can be inside the circle and still a long walk away. PPS has very likely done a street-network analysis like this one and not published it. If they do, I'll gladly check it and update the data here to match.
+
+Community analyses like this one fill the gap left by PPS's lack of communication. Others worth a look:
+
+- [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walk, bike and drive times along real streets for families at closing schools, under the recommendation and Scenarios A and B.
+- [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): a scenario explorer with enrollment forecasts, staffing, costs and street-network travel times.
+- [Does It Fit PDX](https://doesitfitpdx.org/map/): K-5 receiving schools under the recommendation, with new boundaries, high-crash streets, freeways and crossings.
+
 ## What's here
 
 | Path | What it is |
