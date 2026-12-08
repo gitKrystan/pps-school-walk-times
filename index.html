@@ -55,9 +55,9 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--panel);color:var(--ink)}
 .pop table{border-collapse:collapse;font-size:14px}.pop td{padding:2px 6px;vertical-align:top}.leaflet-interactive{cursor:pointer}.pop td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pop th{font-size:12px;color:var(--muted);text-align:right;font-weight:600;padding:0 6px}
-.lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
+.lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:var(--lfs,13px);color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
 .lbl::before{display:none}.hotpin{filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
-.far2 .lbl{display:none}.bnds.far2 .lbl{display:block;font-size:11px}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
+.far2 .lbl{display:none}.bnds.far2 .lbl{display:block}.bnds.far3 .lbl{display:none}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
 #scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere}
@@ -207,6 +207,7 @@ function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringify({bnd:S.bnd,level:S.level,mode:S.mode,view:S.view,edges:S.edges,lim:S.lim,on:S.on,home}))}catch(e){}}
 function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 const schools=()=>M.levels[S.level].schools;
+const PR=()=>{const z=map?map.getZoom():12;return z>=15?8:z>=14?7:z>=13?6:z>=12?5:z>=11?4:3},PW=()=>PR()>=5?2:1.5;
 // nearest-school colors: a fixed palette, assigned so schools whose areas touch never share a color
 // (and schools two areas apart avoid sharing one when possible). Recomputed when the set of open schools changes.
 const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#9a6324','#fabed4'];
@@ -339,7 +340,7 @@ function basemap(){
 function pins(){
  let keep=null;pinLayer.eachLayer(l=>{if(l.isPopupOpen()&&l._sid)keep=l._sid});
  pinLayer.clearLayers();const on=S.on[S.level];
- schools().forEach((s,i)=>{if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:'#fff',weight:2,fillColor:dot(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[7,0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
+ schools().forEach((s,i)=>{if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:PR(),color:'#fff',weight:PW(),fillColor:dot(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[PR(),0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
 }
 function refresh(){pins();render()}
 function fitDistrict(){let a=180,b=-180,lo=90,hi=-90;for(const lv of ['elem','middle'])for(const s of M.levels[lv].schools){a=Math.min(a,s.lon);b=Math.max(b,s.lon);lo=Math.min(lo,s.lat);hi=Math.max(hi,s.lat)}
@@ -365,7 +366,8 @@ async function start(){
  map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
  let popWas=false;map.on('preclick',()=>{popWas=!!map.getContainer().querySelector('.leaflet-popup')});
  map.attributionControl.addAttribution('© OpenStreetMap contributors');
- const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13)};map.on('zoomend',zf);zf();
+ const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13);const z=map.getZoom();map.getContainer().classList.toggle('far3',z<11);map.getContainer().style.setProperty('--lfs',(z>=14?13:z>=13?12:z>=12?11:10)+'px');
+  if(pinLayer)pinLayer.eachLayer(m=>{if(!m.setRadius)return;m.setRadius(PR());if(m.options.fill!==false)m.setStyle({weight:PW()});const t=m.getTooltip();if(t){t.options.offset=L.point(PR(),0);t.update()}})};map.on('zoomend',zf);zf();
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
  fitDistrict();
  if(matchMedia('(max-width:700px)').matches)$('trust').open=false;
@@ -388,9 +390,9 @@ $('lim').oninput=e=>{const v=limKey?+e.target.value:snapLim(+e.target.value);e.t
 // hovering or focusing a school in the list emphasizes its dot on the map
 let hot=null,hotTip=null,hotR=null;const hiPin=id=>{if(hot){map.removeLayer(hot);hot=null}if(hotTip){hotTip.classList.remove('hot');hotTip=null}if(!id)return;
  hotR=hotR||L.svg({pane:'pinhot'});pinLayer.eachLayer(m=>{if(m._sid===id&&m.setRadius&&m.options.fill!==false){
-  hot=L.circleMarker(m.getLatLng(),{renderer:hotR,radius:10,color:'#fff',weight:4,fillColor:m.options.fillColor,fillOpacity:1,interactive:false,className:'hotpin'}).addTo(map);
+  hot=L.circleMarker(m.getLatLng(),{renderer:hotR,radius:PR()+3,color:'#fff',weight:4,fillColor:m.options.fillColor,fillOpacity:1,interactive:false,className:'hotpin'}).addTo(map);
   hotTip=m.getTooltip()?.getElement()||null;hotTip?.classList.add('hot')}});
- if(!hot){const s=schools().find(x=>x.id===id);if(s)hot=L.circleMarker([s.lat,s.lon],{renderer:hotR,radius:9,color:'#fff',weight:3.5,fill:false,interactive:false,className:'hotpin'}).addTo(map)}};
+ if(!hot){const s=schools().find(x=>x.id===id);if(s)hot=L.circleMarker([s.lat,s.lon],{renderer:hotR,radius:PR()+2,color:'#fff',weight:3.5,fill:false,interactive:false,className:'hotpin'}).addTo(map)}};
 $('list').addEventListener('click',e=>{const b=e.target.closest('.rg');if(!b)return;const ss=schools().filter(x=>x.region===b.dataset.rg);if(!ss.length)return;
  const nm=ss.map(x=>x.name),bb=L.latLngBounds(ss.map(x=>[x.lat,x.lon]));
  for(const k of [S.level+'_current',S.level+'_proposed'])(BD[k]||[]).forEach(([n,rings])=>{if(nm.some(x=>x===n||x.startsWith(n+' ')))rings.forEach(rr=>rr.forEach(([a,c])=>bb.extend([c,a])))});
