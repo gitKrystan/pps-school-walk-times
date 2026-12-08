@@ -36,7 +36,7 @@ The **Copy link** button builds these for you.
 
 I made this with Claude, an AI model. I waited and waited for PPS to publish an analysis like this, and they haven't. So I made my own for people to tinker with.
 
-If you find a bug, [open an issue](../../issues). I may or may not fix it, depending on whether I have time. I'm a developer, but I'm also a busy mom with a head cold.
+If you find a bug, [open an issue](../../issues). I may or may not fix it, depending on whether I have time. I'm a developer with past experience in urban planning, but I'm also a busy mom with a head cold.
 
 **Really, you should be asking PPS for this information.**
 
