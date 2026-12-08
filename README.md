@@ -103,6 +103,8 @@ It needs Python 3.9 or later and no other packages. It prints:
 2. Walk and bike times for the current Rose City Park, Buckman, Creston and Vernon areas.
 3. How much of the Creston area is within 1 mile of Atkinson in a straight line, and how many of those addresses are more than a 20-minute walk away.
 4. How many Creston-area addresses are across SE Powell Boulevard from their school.
+5. The share within a 20-minute walk for areas whose current school is Title I, and for other areas.
+6. The share within a 20-minute walk of a K-5 Spanish immersion program that the address can use.
 
 The shares count OpenStreetMap street addresses, not students or homes. Figures that the notes cite from PPS documents are not in this script.
 

@@ -9,6 +9,7 @@ All shares count OpenStreetMap street addresses (addresses.txt), not students or
 "Today" is today's schools and current boundaries. "Plan" is fall 2028 and proposed boundaries.
 """
 import base64
+import gzip
 import json
 import re
 import statistics
@@ -160,3 +161,40 @@ assert by_id['creston']['lat'] < powell < atkinson['lat'], 'expected Creston sou
 north = sum(addresses[i][0] > powell for i in creston)
 print(f'   across Powell from Creston today: {north:,}')
 print(f'   across Powell from Atkinson in the plan: {len(creston) - north:,}')
+
+print('\n5. Title I: share within a 20-minute walk of the assigned school (today -> plan)')
+# Grouped by whether the address's CURRENT school is on PPS's 2025-26 Title IA list ("t1" in meta.json).
+for level, grades in (('elem', 'K-5'), ('middle', '6-8')):
+    for flag, label in ((True, 'current school is Title I'), (False, 'current school is not Title I')):
+        who = [i for i, n in enumerate(AREA[level, 'current'])
+               if n and bool(SCHOOLS[level][school_index(level, n)].get('t1')) == flag]
+        print(f"   {grades} {label:30s} {share(T[level, 'walk', 'current'], who):.0f}% -> "
+              f"{share(T[level, 'walk', 'proposed'], who):.0f}%")
+
+print('\n6. Spanish immersion, K-5: within a 20-minute walk of a program the address can use (today -> plan)')
+# Same sites and rules as index.html. Today, four programs take only their own attendance area.
+# In the plan, each address can use the one Spanish hub in the region of its proposed school.
+ids = meta['levels']['elem']['dli']
+dli_walk = gzip.decompress(base64.b64decode((ROOT / 'dli_elem_walk.txt').read_text()))
+today_sites = ['ainsworth', 'beach', 'chavez', 'jamesjohn', 'sitton', 'atkinson', 'lent', 'rigler', 'scott']
+own_area_only = {'jamesjohn', 'rigler', 'scott', 'sitton'}
+hubs = {'jr': 'chavez', 'gm': 'rigler', 'cf': 'lent', 'wl': 'ainsworth'}
+who = [i for i, n in enumerate(AREA['elem', 'current']) if n and cells[i] is not None]
+
+
+def own_school(i, when):
+    name = AREA['elem', when][i]
+    return SCHOOLS['elem'][school_index('elem', name)] if name else None
+
+
+def can_walk(i, sites):
+    return any(dli_walk[ids.index(s) * CELLS + cells[i]] <= 40 for s in sites)  # half-minutes
+
+
+now = sum(can_walk(i, [s for s in today_sites
+                       if s not in own_area_only or own_school(i, 'current')['id'] == s]) for i in who)
+later = 0
+for i in who:
+    school = own_school(i, 'proposed')
+    later += bool(school) and can_walk(i, [hubs[school['region']]])
+print(f'   {100 * now / len(who):.0f}% -> {100 * later / len(who):.0f}%')
