@@ -1,0 +1,58 @@
+# How far is the walk to school? PPS 2026 “Rightsizing” School Closure Plan travel-time map
+
+An interactive map of walking and biking times to Portland Public Schools K–5 and 6–8 schools: today, and under the superintendent's 2026 “rightsizing” school closure plan (closures in fall 2027 and 2028, plus K-8s that become K-5).
+
+## Is this AI slop? Why should I trust it?
+
+I made this with Claude, an AI model. I waited and waited for PPS to publish an analysis like this, and they haven't. So I made my own for people to tinker with.
+
+If you find a bug, [open an issue](../../issues). I may or may not fix it, depending on whether I have time. I'm a developer, but I'm also a busy mom with a head cold.
+
+**Really, you should be asking PPS for this information.**
+
+## What's here
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The whole map page (Leaflet, no build step). Open it through any static web server. |
+| `meta.json` | Grid definition and school list with permanent link codes. |
+| `{elem,middle}_{walk,bike}.txt` | Base64 travel times: for each 100 m grid cell, the nearest few schools and minutes (half-minute steps). |
+| `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries, and the address search index. |
+| `arcgis/` | GeoJSON for desktop GIS: nearest-school areas, minute bands, schools and attendance boundaries. |
+| `scripts/` | The Python pipeline that built all of the above. |
+
+To view locally:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+## How the times work
+
+- Routing uses OpenStreetMap streets, sidewalks, paths and bridges (via OSMnx), from every 100 m grid cell to each school.
+- Walking is 2.8 mph. Biking is 8.7 mph on quiet streets, 8 on paths, 7.5 on busy streets with a bike lane and 5.6 on busy streets without one.
+- Crossing a busy street adds a delay based on its size and whether a signal or crosswalk is mapped within 30 m (see the table on the page).
+- Freeways and ramps aren't in the network. Each grid cell and school connects only to a street on its own side of a freeway.
+- Walking ignores one-way restrictions and can use stairs; biking can't. Contraflow bike lanes aren't modeled.
+- "Nearest" is not "assigned." Attendance boundaries decide assignment.
+
+## Sources
+
+- Superintendent's “rightsizing” recommendation to the PPS board, Nov. 13, 2026.
+- City of Portland, School Attendance Areas (current boundaries).
+- PPS “rightsizing” attendance boundary GIS layer (proposed changes). It omits Laurelhurst's grades 6–8 moving to Mt. Tabor, which was added by hand.
+- Street, address and map data © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+
+## Rebuilding the data
+
+Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 2.
+
+1. `scripts/download.py` fetches the walk and bike networks, water and parks.
+2. `scripts/basemap_city.py` builds the basemap, including freeway and ramp lines used as barriers.
+3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times.
+4. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
+5. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
+
+The scripts were run from a scratch directory, so input and output paths may need adjusting. School IDs in `school_codes.json` are permanent: never renumber them, because shared links depend on them.

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Walk Times</title>
+<meta name="claude:search" content="An interactive map of walking and biking times to Portland Public Schools elementary and middle schools after the district's 2026 “rightsizing” school closure plan. Switch between a travel-time heat map and a closest-school map with boundary lines, set a minute limit, toggle schools including closing and lottery schools, and click any spot to see times to each school. Similar to an isochrone or travel-time map, with extra delay for crossing busy streets.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Local-news map graphic: serif headline and dek, Franklin for UI, ruled lines, no pills. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14171a);--panel:light-dark(#fff,#1d2126);--ink:light-dark(#1c2024,#e8e6e1);--muted:light-dark(#5d646b,#a3a9ae);--line:light-dark(#dcd8cf,#30363c);--land:light-dark(#efece4,#1a1e22);--water:light-dark(#b9d3e3,#1f3a4d);--park:light-dark(#d5e6c8,#22352a);--road:light-dark(#3a3f45,#c9ccd0);--edge:light-dark(#111418,#f4f2ec);--bnd:light-dark(#6b2fa3,#d2b0ff);--fwy:light-dark(#26211d,#f4ead4);--fwycase:light-dark(#ffffff,#000000);--acc:light-dark(#0b6e4f,#5fc59a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font:700 clamp(30px,4.2vw,48px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.trust{max-width:62ch;margin-top:18px;padding-left:14px;border-left:3px solid var(--acc)}.trust h2{font-size:19px;margin:0 0 4px}.trust p{margin:0 0 8px;font-size:15.5px}.trust p:last-child{margin:0}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
+h2{font:700 21px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.lede{font:400 19px/1.45 "Source Serif 4",Georgia,serif;max-width:62ch;margin:0;text-wrap:pretty}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;border-bottom:1px solid var(--line)}
+#map{height:min(80vh,800px);min-height:440px;background:var(--land)}
+.rail{background:var(--panel);border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:18px;max-height:min(80vh,800px);overflow:auto}
+.seg{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.seg button{all:unset;cursor:pointer;padding:6px 0 7px;font-weight:500;font-size:15px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.seg button:focus-visible,.sch:focus-within,.chk:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
+label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.bar{display:flex;height:10px}.bar span{flex:1}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
+.grp{font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 2px;display:flex;justify-content:space-between;align-items:center}
+.grp button{all:unset;cursor:pointer;font-weight:600;font-size:13px;padding:2px 6px;border-radius:4px}.grp button:hover{background:var(--line)}
+.sch{position:relative;display:grid;grid-template-columns:18px 10px minmax(0,1fr);align-items:start;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:14px}.sch>input,.sch>i{margin-top:3px!important}
+.sch input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.sch i{width:10px;height:10px;border-radius:50%;display:block;margin-top:5px!important}
+.sch b{font-weight:600}.sch small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+.sch button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:1px 4px;opacity:0;position:absolute;right:0;top:5px;background:var(--panel)}
+.sch:hover button,.sch button:focus-visible{opacity:1}.sch button:hover{color:var(--ink);text-decoration:underline}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.leaflet-container{font:inherit;background:var(--land)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--panel);color:var(--ink)}
+.pop table{border-collapse:collapse;font-size:14px}.pop td{padding:2px 6px;vertical-align:top}.leaflet-interactive{cursor:pointer}.pop td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pop th{font-size:12px;color:var(--muted);text-align:right;font-weight:600;padding:0 6px}
+.lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
+.lbl::before{display:none}
+.far .lbl,.far2 .blbl{display:none}
+.blbl{background:none;border:0;box-shadow:none;font-weight:600;font-style:italic;font-size:12px;color:var(--bnd);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}.blbl::before{display:none}
+.tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
+.t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
+#scnote{margin-top:6px}#sharemsg{overflow-wrap:anywhere}
+.find input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink)}
+.find input:focus-visible{outline:2px solid var(--acc);outline-offset:0}
+#qres{display:flex;flex-direction:column;margin-top:4px}#qres button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}#qres button:hover,#qres button:focus-visible{background:var(--line)}
+.cap{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;max-width:1240px}
+.notes p,.notes li{font-size:15px;max-width:65ch}.notes p{margin:0 0 10px}.notes ul{padding-left:18px;margin:0}
+table.m{border-collapse:collapse;font-size:14px;width:100%}table.m td,table.m th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}table.m td:first-child,table.m th:first-child{text-align:left}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);z-index:900;pointer-events:none}
+a{color:var(--acc)}
+.tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;padding:0 max(4vw,16px);border-bottom:1px solid var(--line)}
+.tabs{gap:24px!important;align-items:center!important}
+.tabs>button{all:unset;cursor:pointer;padding:12px 0 10px;font-weight:600;font-size:17px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs>button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.tabs .mode{margin-left:auto;gap:0;border:1px solid var(--ink)}.tabs .mode button{margin:0;padding:6px 16px;font-size:15px;font-weight:600;color:var(--ink);border:0}.tabs .mode button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.rail{border-left:0;border-top:1px solid var(--line);max-height:none}#map{height:64vh}}
+</style></head><body>
+<header class="band">
+<p class="kicker">Portland Public Schools · 2026 “Rightsizing” School Closure Plan</p>
+<h1 id="h1">How far is the walk to a K–5 school?</h1>
+<p class="lede">The superintendent's plan would close ten elementary schools and end grades 6–8 at seven K-8s.</p>
+<div class="trust">
+ <h2>Is this AI slop? Why should I trust it?</h2>
+ <p>I made this with Claude, an AI model. I waited and waited for PPS to publish an analysis like this, and they haven't. So I made my own for people to tinker with.</p>
+ <p>If you find a bug, <a href="https://github.com/gitKrystan/pps-school-walk-times/issues">open an issue on GitHub</a>. I may or may not fix it, depending on whether I have time. I'm a developer, but I'm also a busy mom with a head cold. The <a href="https://github.com/gitKrystan/pps-school-walk-times">code and data</a> are public if you want to check the work.</p>
+ <p><b>Really, you should be asking PPS for this information.</b></p>
+</div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Grade level"><button role="tab" id="l-elem" aria-selected="true">Grades K–5</button><button role="tab" id="l-middle" aria-selected="false">Grades 6–8</button><div class="seg mode" role="group" aria-label="Travel mode"><button id="m-walk" aria-pressed="true">Walking</button><button id="m-bike" aria-pressed="false">Biking</button></div></nav>
+<div class="wrap">
+ <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
+ <aside class="rail">
+  <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
+  <div><div class="row"><p class="cap">Which schools are open</p><button id="share">Copy link</button></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
+    <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
+  <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
+  <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
+  <div><label class="t" for="lim"><span>Shade up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
+  <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p>
+  <p class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><svg width="34" height="12" aria-hidden="true" style="flex:none"><line x1="0" y1="6" x2="34" y2="6" stroke="var(--fwycase)" stroke-width="9"/><line x1="0" y1="6" x2="34" y2="6" stroke="var(--fwy)" stroke-width="5.5"/></svg><span>Freeway: cross only at bridges and underpasses</span></p></div>
+  <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it.</p>
+  <div id="list"></div></div>
+ </aside>
+</div>
+<section class="band"><div class="notes">
+ <div><h2>How the times work</h2>
+ <p>The district is cut into 330-foot squares. Each one is routed along OpenStreetMap's streets, sidewalks, paths and bridges to every school nearby, and colored by the trip to the nearest school that's switched on.</p>
+ <p>Walking is 2.8 mph. Biking is 8.7 mph on quiet streets, 8 on paths, 7.5 on busy streets with a bike lane and 5.6 on busy streets without one. The slower speeds stand in for traffic stress. Crossing a busy street adds the delays in the table.</p>
+ <p>Freeways and their ramps are walls. You get across only where a bridge or underpass goes over or under them.</p>
+ <p>Walkers can take stairs and go either way on a one-way street. Bikes can't, so the lines between schools shift when you switch modes. Contraflow bike lanes aren't included. Times are for the trip to school.</p></div>
+ <div><h2>Delay for crossing a street</h2>
+ <table class="m"><tr><th>Street</th><th>Signal</th><th>Crosswalk</th><th>Neither</th></tr>
+ <tr><td>Major arterial (MLK, Broadway, Sandy)</td><td>45 s</td><td>50 s</td><td>90 s</td></tr>
+ <tr><td>Minor arterial</td><td>35 s</td><td>35 s</td><td>60 s</td></tr><tr><td>Collector</td><td>20 s</td><td>15 s</td><td>25 s</td></tr>
+ <tr><td>Neighborhood street</td><td>0</td><td>0</td><td>0</td></tr></table>
+ <p class="hint" style="margin-top:6px">Walking delays. Biking delays are about 15% shorter. A signal or crosswalk counts if it's mapped within 100 feet.</p></div>
+ <div><h2>What the plan changes</h2>
+ <p><b>Closing in 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.<br><b>Closing in 2028:</b> Irvington, Lewis, Marysville, Rose City Park and Woodmere.</p>
+ <p><b>Becoming K-5 in 2027:</b> Beverly Cleary (6–8 to Beaumont), Laurelhurst (Mt. Tabor), Sunnyside (Hosford), Faubion (Ockley Green), Vernon (Harriet Tubman) and César Chávez (George). <b>In 2028:</b> Bridger (Harrison Park).</p>
+ <p>The school board votes Dec. 15, 2026.</p>
+ <p>Nearest isn't the same as assigned. Your assigned school comes from the attendance boundary, which you can turn on above.</p>
+ <p class="hint">Sources: the superintendent's recommendation to the board, Nov. 13, 2026; the City of Portland's school attendance areas; PPS's “rightsizing” boundary map. That map leaves out Laurelhurst's grades 6–8 moving to Mt. Tabor, so that change was drawn in by hand. Street data © OpenStreetMap contributors.</p></div>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const BANDS={walk:[5,10,15,20,25,30,45,60],bike:[3,6,9,12,15,20,30,45]};
+const RAMP=['#0b6e4f','#3a9a5b','#86c06c','#d7d96a','#f0b54a','#e5763a','#c43d4b','#8e2a4f'];
+const ART='https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq';
+const LOT={richmond:'Lottery',winterhaven:'Lottery',odyssey:'Lottery',mlc:'Lottery',davinci:'Lottery',access:'By application'};
+const C27=['beach','peninsula','sabin','creston','buckman'],C28=['irvington','rosecitypark','lewis','marysville','woodmere'];
+const E27=['cleary','laurelhurst','sunnyside','faubion','vernon','chavez'];
+const TAGS={elem:{},middle:{}};
+C27.forEach(i=>TAGS.elem[i]=['Closes 2027','close']);C28.forEach(i=>TAGS.elem[i]=['Closes 2028','close']);
+['cleary','laurelhurst','sunnyside','faubion','vernon'].forEach(i=>TAGS.elem[i]=['6–8 ends 2027','change']);TAGS.elem.bridger=['6–8 ends 2028','change'];TAGS.elem.chavez=['Immersion only from 2027','change'];
+E27.forEach(i=>TAGS.middle[i]=['6–8 ends 2027','close']);TAGS.middle.bridger=['6–8 ends 2028','close'];TAGS.middle.creston=['Closes 2027','close'];TAGS.middle.marysville=['Closes 2028','close'];
+for(const lv of ['elem','middle'])for(const[k,v]of Object.entries(LOT))TAGS[lv][k]=[v,'lottery'];
+const SCN={today:'Every school open today. Lottery schools are off because they have no neighborhood.',
+ p27:'Beach, Buckman, Creston, Peninsula and Sabin closed. Six K-8s lose grades 6–8. Cleary shares Irvington’s building.',
+ p28:'The full plan. Irvington, Lewis, Marysville, Rose City Park and Woodmere also closed, and Bridger loses grades 6–8.'};
+function preset(name,lv){const o={};M.levels[lv].schools.forEach(s=>o[s.id]=name==='p28'?!!s.on:!LOT[s.id]);
+ if(name==='p27'){if(lv==='elem'){[...C27,'chavez','cleary'].forEach(i=>o[i]=false);o.irvington=true}else{[...E27,'creston'].forEach(i=>o[i]=false)}}
+ return o}
+function which(){for(const n of ['today','p27','p28']){if(['elem','middle'].every(lv=>{const p=preset(n,lv);return Object.keys(p).every(k=>!!S.on[lv][k]===p[k])}))return n}return null}
+function applyPreset(n){for(const lv of ['elem','middle'])S.on[lv]=preset(n,lv)}
+function bits(lv){const ss=M.levels[lv].schools;let h='';for(let i=0;i<ss.length;i+=4){let v=0;for(let j=0;j<4;j++)if(S.on[lv][ss[i+j]?.id])v|=1<<j;h+=v.toString(16)}return h}
+function unbits(lv,h){const ss=M.levels[lv].schools;ss.forEach((s,i)=>{const v=parseInt(h[i>>2]||'0',16);S.on[lv][s.id]=!!(v&(1<<(i&3)))})}
+function diffs(base){const d=[];for(const lv of ['elem','middle']){const p=preset(base,lv);M.levels[lv].schools.forEach(s=>{if(!!S.on[lv][s.id]!==p[s.id])d.push(s.code.toString(36).padStart(2,'0'))})}return d}
+function hashOf(){let base='today',best=null;for(const n of ['today','p27','p28']){const d=diffs(n);if(!best||d.length<best.length){best=d;base=n}}
+ return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+viewHash()+homeHash()}
+const enc=(v,o)=>Math.max(0,Math.round((v-o)*1e5)).toString(36);
+function viewHash(){if(!map||!map.getCenter)return '';const c=map.getCenter();return '-v-'+map.getZoom()+'-'+enc(c.lat,45.43)+'-'+enc(c.lng,-122.88)}
+let PVIEW=null,HASHOK=false;
+function homeHash(){if(!home)return '';const a=Math.round((home.lat-45.43)*1e5),o=Math.round((home.lng+122.88)*1e5);if(a<0||o<0)return '';
+ const w=(home.label||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return '-a-'+a.toString(36)+'-'+o.toString(36)+(w?'-'+w:'')}
+let PEND=null;
+function readHash(h){let p=h.replace(/^#/,'').split('-');const ai=p.indexOf('a');PEND=null;
+ if(ai>4){const la=parseInt(p[ai+1],36),lo=parseInt(p[ai+2],36);if(la>=0&&lo>=0)PEND={lat:45.43+la/1e5,lng:-122.88+lo/1e5,label:p.slice(ai+3).join(' ')};p=p.slice(0,ai)}
+ const vi=p.indexOf('v');PVIEW=null;if(vi>4){const z=+p[vi+1],la=parseInt(p[vi+2],36),lo=parseInt(p[vi+3],36);if(z>=11&&z<=18&&la>=0&&lo>=0)PVIEW={z,lat:45.43+la/1e5,lng:-122.88+lo/1e5};p=p.slice(0,vi)}if(!['v1','v2'].includes(p[0])||p.length<5)return false;const f=p[1];
+ S.level=f[0]==='m'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';
+ S.lim.walk=Math.min(60,Math.max(2,+p[2]||20));S.lim.bike=Math.min(45,Math.max(2,+p[3]||10));
+ if(p[0]==='v2'){if(!['today','p27','p28'].includes(p[4]))return false;applyPreset(p[4]);
+  const t=(p[5]||'').startsWith('t')?p[5].slice(1):'';for(let i=0;i+1<t.length;i+=2){const c=parseInt(t.slice(i,i+2),36);
+   for(const lv of ['elem','middle']){const sc=M.levels[lv].schools.find(x=>x.code===c);if(sc)S.on[lv][sc.id]=!S.on[lv][sc.id]}}}
+ else if(['today','p27','p28'].includes(p[4]))applyPreset(p[4]);else if(p.length>=6&&/^[0-9a-f]+$/.test(p[4]+p[5])){unbits('elem',p[4]);unbits('middle',p[5])}else return false;
+ return true}
+let lastHash='';
+const WROTE=new Set();
+function writeHash(){const h=hashOf();if(h===lastHash)return;lastHash=h;WROTE.add(h);if(WROTE.size>200)WROTE.delete(WROTE.values().next().value);try{location.replace('#'+h)}catch(e){}}
+const KEY='schoolmap4';
+const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:20,bike:10},on:{elem:{},middle:{}}};
+let LAST=null,BD,bndLayer,M,B,map,overlay,edgeLayer,pinLayer,baseLayer,home=null;const data={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringify({bnd:S.bnd,level:S.level,mode:S.mode,view:S.view,edges:S.edges,lim:S.lim,on:S.on,home}))}catch(e){}}
+function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
+const schools=()=>M.levels[S.level].schools;
+function col(i){const h=(i*137.508)%360;return `hsl(${h} 62% 46%)`}
+function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);$('scnote').textContent=w?SCN[w]:'Your own mix. Copy the link to share it.'}
+function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
+
+function best(idx){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
+ for(let j=0;j<K;j++){const s=d.o[idx*K+j];if(s===255)continue;const t=d.t[idx*K+j];if(t<m&&on[schools()[s].id]){m=t;k=s}}return [m,k]}
+
+function livePopups(){const ls=[...(pinLayer?pinLayer.getLayers():[]),home&&home.m].filter(Boolean);for(const l of ls)if(l.isPopupOpen&&l.isPopupOpen()){const pp=l.getPopup(),ap=pp.options.autoPan;pp.options.autoPan=false;pp.update();pp.options.autoPan=ap}}
+function quietOpen(l){const pp=l.getPopup(),ap=pp.options.autoPan;pp.options.autoPan=false;l.openPopup();pp.options.autoPan=ap}
+function render(){queueMicrotask(livePopups);
+ const g=M.grid,N=g.nr*g.nc,c=document.createElement('canvas');c.width=g.nc;c.height=g.nr;
+ const ctx=c.getContext('2d'),img=ctx.createImageData(g.nc,g.nr),lim=S.lim[S.mode]*2;
+ const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
+ const near=new Int16Array(N).fill(-1),mins=new Uint8Array(N).fill(255);LAST={near,mins};
+ for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k<0)continue;near[idx]=k;mins[idx]=m;if(m>lim)continue;
+  const r=Math.floor(idx/g.nc),q=idx%g.nc,o=((g.nr-1-r)*g.nc+q)*4;let cl,a;
+  if(S.view==='heat'){let b=bands.findIndex(x=>m/2<=x);if(b<0)b=bands.length-1;cl=ramp[b];a=200}
+  else{cl=scol[k];a=Math.round(235-150*(m/Math.max(lim,1)))}
+  img.data[o]=cl[0];img.data[o+1]=cl[1];img.data[o+2]=cl[2];img.data[o+3]=a}
+ ctx.putImageData(img,0,0);
+ const bounds=[[g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]];
+ if(overlay)overlay.setUrl(c.toDataURL());else overlay=L.imageOverlay(c.toDataURL(),bounds,{pane:'heat',opacity:.78}).addTo(map);
+ edges(near);drawBnd();legend();persist();
+}
+function edges(near){
+ edgeLayer.clearLayers();if(!S.edges)return;
+ const g=M.grid,segs=[],y=r=>g.lat0+r*g.dlat,x=q=>g.lon0+q*g.dlon;
+ const diff=(a,b)=>near[a]>=0&&near[b]>=0&&near[a]!==near[b];
+ for(let r=0;r<g.nr-1;r++){let s=-1;for(let q=0;q<=g.nc;q++){const e=q<g.nc&&diff(r*g.nc+q,(r+1)*g.nc+q);if(e&&s<0)s=q;if(!e&&s>=0){segs.push([[y(r+1),x(s)],[y(r+1),x(q)]]);s=-1}}}
+ for(let q=0;q<g.nc-1;q++){let s=-1;for(let r=0;r<=g.nr;r++){const e=r<g.nr&&diff(r*g.nc+q,r*g.nc+q+1);if(e&&s<0)s=r;if(!e&&s>=0){segs.push([[y(s),x(q+1)],[y(r),x(q+1)]]);s=-1}}}
+ L.polyline(segs,{pane:'edges',color:css('--edge'),weight:2,opacity:.85,interactive:false}).addTo(edgeLayer);
+}
+function drawBnd(){
+ bndLayer.clearLayers();if(S.bnd==='none')return;
+ const c=css('--bnd');BD[S.level+'_'+S.bnd].forEach(([n,rings,[x,y]])=>{
+  L.polygon(rings.map(r=>r.map(([a,b])=>[b,a])),{pane:'bnd',fill:false,color:c,weight:2.2,dashArray:'7 5',opacity:.95,interactive:false}).addTo(bndLayer);
+  L.tooltip({permanent:true,direction:'center',className:'blbl',pane:'bnd'}).setLatLng([y,x]).setContent(esc(n)).addTo(bndLayer)});
+}
+function inPoly(lat,lng,rings){let ins=false;for(const r of rings){for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}}return ins}
+function assigned(ll,key){const f=BD[key].find(([n,rings])=>inPoly(ll.lat,ll.lng,rings));return f?f[0]:null}
+function legend(){
+ const bands=BANDS[S.mode];let prev=0;
+ $('lim').max=S.mode==='walk'?60:45;$('lim').value=S.lim[S.mode];$('limv').textContent=S.lim[S.mode]+' min';
+ if(S.view==='heat'){$('leg').innerHTML=`<div class="bar">${bands.map((b,i)=>`<span style="background:${RAMP[i]}"></span>`).join('')}</div><div class="ticks">${[0,...bands].map(b=>`<span>${b}</span>`).join('')}</div>`;$('legnote').textContent='Minutes to the nearest open school'}
+ else{$('leg').innerHTML='';$('legnote').textContent='Each area takes the color of its nearest school’s dot. Paler means farther.'}
+}
+function list(){
+ const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
+ const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>a[0].name.localeCompare(b[0].name));
+ $('list').innerHTML=rows.map(([s,i])=>{const t=T[s.id];return `<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${col(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`}).join('');
+}
+function popup(ll){
+ const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
+ if(r<0||q<0||r>=g.nr||q>=g.nc)return '<div class="pop">Outside the study area.</div>';
+ const a1=assigned(ll,S.level+'_current'),a2=assigned(ll,S.level+'_proposed'),lvn=S.level==='elem'?'Elementary':'Middle';
+ const lvn2=S.level==='elem'?'K–5':'6–8';const asg=(a1||a2)?`<p class="hint" style="margin:6px 0 0">${lvn2} school assigned here: <b>${esc(a1||'none')}</b> now${a2&&a2!==a1?`, <b>${esc(a2)}</b> under the plan`:a2?', unchanged under the plan':''}</p>`:'';
+ const idx=r*g.nc+q,on=S.on[S.level],f=v=>v>=255?'—':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min';
+ const w=data[S.level+'_walk'],b=data[S.level+'_bike'],tm=(d,s)=>{for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===s)return d.t[idx*d.k+j];return 255};
+ const ids=new Set();for(const d of [w,b])for(let j=0;j<d.k;j++){const s=d.o[idx*d.k+j];if(s!==255&&on[schools()[s].id])ids.add(s)}
+ const rows=[...ids].map(s=>({s,w:tm(w,s),b:tm(b,s)})).sort((a,c)=>a.w-c.w||a.b-c.b).slice(0,6);
+ if(!rows.length)return `<div class="pop">No open school within reach, or no street access here.${asg}</div>`;
+ return `<div class="pop"><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col(x.s)}"></i> ${esc(schools()[x.s].name)}</td><td class="n">${f(x.w)}</td><td class="n">${f(x.b)}</td></tr>`).join('')}</table>${asg}</div>`;
+}
+function polyKm2(rings){let a=0;for(const r of rings){let s=0;const k=111.32*Math.cos(45.53*Math.PI/180);for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]*k)*(r[i][1]*111.32)-(r[i][0]*k)*(r[j][1]*111.32);a+=Math.abs(s)/2}return a}
+function ringsOf(s,key){const base=s.name.replace(/\s*\(.*\)$/,'').replace(/\s+K-8$/,'');const f=BD[key].find(([n])=>n===base||n.split('/')[0]===base);return f?f[1]:null}
+function areaStats(rings,i){const g=M.grid;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const r of rings)for(const[x,y]of r){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const r0=Math.max(0,Math.floor((y0-g.lat0)/g.dlat)),r1=Math.min(g.nr-1,Math.floor((y1-g.lat0)/g.dlat)),q0=Math.max(0,Math.floor((x0-g.lon0)/g.dlon)),q1=Math.min(g.nc-1,Math.floor((x1-g.lon0)/g.dlon));
+ let tot=0,mine=0;for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++){if(!inPoly(g.lat0+(r+.5)*g.dlat,g.lon0+(q+.5)*g.dlon,rings))continue;const k=r*g.nc+q;if(LAST.near[k]<0)continue;tot++;if(LAST.near[k]===i)mine++}
+ return tot?mine/tot:null}
+function schoolPopup(i){
+ const s=schools()[i],t=TAGS[S.level][s.id],g=M.grid,cell=(g.dlat*111.32)*(g.dlon*111.32*Math.cos(45.53*Math.PI/180)),lv=S.level==='elem'?'K–5':'6–8';
+ let all=0,within=0;if(LAST){const lim=S.lim[S.mode]*2;for(let k=0;k<LAST.near.length;k++)if(LAST.near[k]===i){all++;if(LAST.mins[k]<=lim)within++}}
+ const SQ=0.386102,sqmi=km=>km<0.013?'—':(km*SQ).toFixed(1)+' sq mi',pct=v=>Math.round(v*100)+'%';
+ const on=S.on[S.level][s.id],md=S.mode==='walk'?'walking':'biking';
+ let h=`<div class="pop"><b style="font-size:15px">${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}`;
+ if(s.note)h+=`<p class="hint" style="margin:4px 0 0">${esc(s.note)}</p>`;
+ h+=`<table style="margin-top:6px">`;
+ for(const[key,label]of [[S.level+'_current',`${lv} attendance area now`],[S.level+'_proposed','Under the 2028 plan']]){const rg=ringsOf(s,key);
+  if(!rg){h+=`<tr><td>${label}</td><td class="n">none</td></tr>`;continue}
+  h+=`<tr><td>${label}</td><td class="n">${sqmi(polyKm2(rg))}</td></tr>`;
+  if(on&&LAST){const f=areaStats(rg,i);if(f!=null)h+=`<tr><td class="hint">…where it's the nearest (${md})</td><td class="n">${pct(f)}</td></tr>`}}
+ if(on){const a=all*cell,w=within*cell;h+=`<tr><td>Nearest ${lv} school (${md}) for</td><td class="n">${sqmi(a)}</td></tr><tr><td>…of that, within ${S.lim[S.mode]} min</td><td class="n">${sqmi(w)}</td></tr>`}
+ else h+=`<tr><td colspan="2" class="hint">Switched off, so it isn't anyone's nearest school.</td></tr>`;
+ if(home){const gg=M.grid,r=Math.floor((home.lat-gg.lat0)/gg.dlat),q=Math.floor((home.lng-gg.lon0)/gg.dlon),idx=r*gg.nc+q;
+  const tm=d=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not one of the nearest'};
+  h+=`<tr><td>From your pin: walk</td><td class="n">${tm(data[S.level+'_walk'])}</td></tr><tr><td>From your pin: bike</td><td class="n">${tm(data[S.level+'_bike'])}</td></tr>`}
+ return h+`</table></div>`}
+function setHome(ll,open,label){if(home&&home.m)map.removeLayer(home.m);home={lat:ll.lat,lng:ll.lng};if(label)home.label=label;$('q').value=label||'';const m=L.circleMarker(ll,{pane:'pins',radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1}).addTo(map).bindPopup(()=>popup(L.latLng(home.lat,home.lng)));Object.defineProperty(home,'m',{value:m,enumerable:false});if(open==='quiet')quietOpen(m);else if(open)m.openPopup();persist()}
+function basemap(){
+ if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.layerGroup().addTo(map);
+ const water=css('--water'),park=css('--park'),road=css('--road');
+ L.polygon(B.water.map(p=>p.map(([x,y])=>[y,x])),{pane:'base',stroke:false,fillColor:water,fillOpacity:1,interactive:false}).addTo(baseLayer);
+ L.polygon(B.parks.map(([n,p])=>p.map(([x,y])=>[y,x])),{pane:'base',stroke:false,fillColor:park,fillOpacity:1,interactive:false}).addTo(baseLayer);
+ const W={1:.5,2:1,3:1.6,4:2.6};const named={};
+ const fw=css('--fwy'),fc=css('--fwycase'),FW={4:[9,5.5],5:[6,3.2]};
+ for(const c of [5,4]){const lines=B.roads.filter(r=>r[0]===c).map(r=>r[2].map(([x,y])=>[y,x]));
+  L.polyline(lines,{pane:'fwy',color:fc,weight:FW[c][0],opacity:.9,interactive:false,lineCap:'butt'}).addTo(baseLayer)}
+ for(const c of [5,4]){const lines=B.roads.filter(r=>r[0]===c).map(r=>r[2].map(([x,y])=>[y,x]));
+  L.polyline(lines,{pane:'fwy',color:fw,weight:FW[c][1],opacity:1}).bindTooltip(c===4?'Freeway: a barrier you can cross only on a bridge or underpass':'Freeway ramp: not crossable on foot or by bike',{sticky:true}).addTo(baseLayer)}
+ B.roads.forEach(([c,n,p])=>{if(c>=4)return;const k=c+'|'+n;(named[k]=named[k]||[]).push(p.map(([x,y])=>[y,x]))});
+ Object.entries(named).forEach(([k,lines])=>{const [c,n]=k.split('|');const pl=L.polyline(lines,{pane:'roads',color:road,weight:W[c],opacity:c==4?.5:.7});if(n)pl.bindTooltip(n,{sticky:true});pl.addTo(baseLayer)});
+}
+function pins(){
+ let keep=null;pinLayer.eachLayer(l=>{if(l.isPopupOpen()&&l._sid)keep=l._sid});
+ pinLayer.clearLayers();const on=S.on[S.level];
+ schools().forEach((s,i)=>{if(!on[s.id])return;const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:'#fff',weight:2,fillColor:col(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[7,0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
+}
+function refresh(){pins();render()}
+function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
+ if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home){if(home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a ${S.level==='elem'?'K–5':'6–8'} school?`}
+function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
+
+async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+async function start(){
+ const st=$('load');let got=0;const tick=()=>{st.textContent=`Loading map data… ${++got} of 7`};
+ const [m,b]=await Promise.all([fetch('meta.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('basemap.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('boundaries.json').then(r=>r.json()).then(x=>(tick(),x))]).then(([a,b,c])=>(BD=c,[a,b]));M=m;B=b;
+ const N=M.grid.nr*M.grid.nc;
+ await Promise.all(['elem','middle'].flatMap(lv=>['walk','bike'].map(async md=>{const u=await getBin(`${lv}_${md}.txt`);tick();const k=M.levels[lv].k;data[lv+'_'+md]={k,o:u.subarray(0,N*k),t:u.subarray(N*k)}})));
+ applyPreset('today');
+ const saved=load(KEY,null);
+ HASHOK=readHash(location.hash);
+ if(!HASHOK&&saved){for(const lv of ['elem','middle'])Object.assign(S.on[lv],saved.on?.[lv]||{});for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
+ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===lastHash||WROTE.has(h))return;if(readHash(location.hash)){setBtn();list();refresh();restore(true)}});
+ map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:18}).setView([45.525,-122.665],12);
+ [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
+ map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
+ map.attributionControl.addAttribution('© OpenStreetMap contributors');
+ const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13)};map.on('zoomend',zf);zf();
+ bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
+ if(HASHOK)restore(false);else if(saved&&saved.home)setHome(L.latLng(saved.home.lat,saved.home.lng),false,saved.home.label);
+ map.on('click',e=>setHome(e.latlng,true));map.on('moveend',()=>writeHash());
+ const rebase=()=>setTimeout(()=>{basemap();render()},0);try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rebase)}catch(e){}
+ new MutationObserver(rebase).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ st.remove();
+}
+const set=(k,v)=>()=>{S[k]=v;setBtn();if(k==='level'){list();refresh()}else render()};
+$('l-elem').onclick=set('level','elem');$('l-middle').onclick=set('level','middle');
+$('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
+$('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
+$('edges').onchange=e=>{S.edges=e.target.checked;render()};
+$('lim').oninput=e=>{S.lim[S.mode]=+e.target.value;render()};
+$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on[S.level][id]=e.target.checked;refresh()}});
+$('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
+ if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
+for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
+$('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
+ try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens exactly this view, pin included.'}
+ catch(e){m.textContent='Copy this link: '+url}};
+let ADDR=null,addrP=null;
+const DIRS={north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw'};
+const SUF={street:'st',avenue:'ave',av:'ave',boulevard:'blvd',drive:'dr',court:'ct',place:'pl',road:'rd',terrace:'ter',lane:'ln',parkway:'pkwy',highway:'hwy',circle:'cir',square:'sq',crescent:'cres',trail:'trl'};
+const norm=x=>x.toLowerCase().replace(/[.,#]/g,' ').split(/\s+/).filter(Boolean).map(w=>DIRS[w]||SUF[w]||w).join(' ');
+function loadAddr(){if(!addrP)addrP=fetch('addresses.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>{ADDR=t.split('\n').map(l=>{const i=l.indexOf('|');const name=l.slice(0,i);return {name,n:norm(name),raw:l.slice(i+1)}})});return addrP}
+function pts(a){if(a.pts)return a.pts;let n=0,la=0,lo=0;a.pts=a.raw.split(';').map(x=>{const[dn,da,db]=x.split(',').map(Number);n+=dn;la+=da;lo+=db;return [n,45.43+la/1e5,-122.88+lo/1e5]});return a.pts}
+function search(q){
+ let toks=norm(q).split(' ').filter(w=>!['portland','or','oregon','usa'].includes(w)&&!/^\d{5}$/.test(w));
+ let num=null;if(toks.length&&/^\d+$/.test(toks[0]))num=+toks.shift();
+ const sq=toks.join(' ');if(!sq)return [];
+ const grp=new Map();for(const a of ADDR){let sc=-1;if(a.n===sq)sc=0;else if(a.n.startsWith(sq))sc=1;else if(toks.every(t=>a.n.split(' ').includes(t)))sc=2;else if(toks.every(t=>a.n.includes(t)))sc=3;
+  if(sc<0)continue;const g=grp.get(a.n);if(g){g.m.push(a);g.sc=Math.min(g.sc,sc);if(a.name.length<g.name.length)g.name=a.name}else grp.set(a.n,{sc,name:a.name,m:[a]})}
+ const out=[...grp.values()].map(g=>{const p=g.m.flatMap(pts);let d=1e9;if(num!=null)for(const x of p)d=Math.min(d,Math.abs(x[0]-num));return [g.sc+(num!=null&&d>0?0.5:0),{name:g.name,all:p}]});
+ out.sort((x,y)=>x[0]-y[0]||x[1].name.length-y[1].name.length);
+ return out.slice(0,6).map(([sc,a])=>{const p=a.all;let b=p[Math.floor(p.length/2)];if(num!=null){b=p.reduce((m,x)=>Math.abs(x[0]-num)<Math.abs(m[0]-num)?x:m,p[0])}
+  const exact=num!=null&&b[0]===num;return {label:(num!=null?(exact?b[0]:b[0]+' (closest number to '+num+')'):b[0])+' '+a.name,lat:b[1],lng:b[2]}})}
+let qt;
+$('q').addEventListener('focus',()=>{loadAddr().catch(()=>{$('qres').innerHTML='<p class="hint">Could not load the address list.</p>'})});
+$('q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(async()=>{const v=$('q').value.trim();if(v.length<3){$('qres').innerHTML='';return}
+ if(!ADDR){$('qres').innerHTML='<p class="hint">Loading addresses…</p>';try{await loadAddr()}catch(e){$('qres').innerHTML='<p class="hint">Could not load the address list.</p>';return}}
+ const r=search(v);window._qr=r;$('qres').innerHTML=r.length?r.map((x,i)=>`<button data-qi="${i}">${esc(x.label)}</button>`).join(''):'<p class="hint">No match inside PPS. Try the street with its direction, e.g. "NE Fremont".</p>'},150)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('qres').querySelector('button');if(b)b.click()}});
+$('qres').addEventListener('click',e=>{const i=e.target.closest('button')?.dataset.qi;if(i==null)return;const x=window._qr[+i];const ll=L.latLng(x.lat,x.lng);map.setView(ll,15);setHome(ll,true,x.label);$('qres').innerHTML=''});
+start().catch(e=>{$('load').textContent='Could not load map data: '+e.message});
+}</script>
+</body></html>
