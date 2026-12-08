@@ -42,15 +42,17 @@ If you find a bug, [open an issue](../../issues). I may or may not fix it, depen
 
 **Really, you should be asking PPS for this information.**
 
-## Why this exists, and other maps like it
+## Other analyses
 
-PPS's documents say the district looked at who lives within 1 and 1.5 miles of each school. The only method they've published draws circles around schools, which measures straight-line distance. Freeways, rivers and rail lines make that misleading: a house just across I-5 from a school can be inside the circle and still a long walk away. PPS has very likely done a street-network analysis like this one and not published it. If they do, I'll gladly check it and update the data here to match.
+PPS documents say that the district looked at how many students live within 1 mile and 1.5 miles of each school. The only method PPS has published uses a circle around each school. A circle measures straight-line distance. Freeways, rivers and rail lines make straight-line distance wrong for many homes. For example, a home across I-5 from a school can be inside the circle but far from the school on foot.
 
-Community analyses like this one fill the gap left by PPS's lack of communication. Others worth a look:
+PPS has probably also done a street-network analysis like this one, but it has not published one. If PPS publishes it, I will check it and update this map to match.
 
-- [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walk, bike and drive times along real streets for families at closing schools, under the recommendation and Scenarios A and B.
-- [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): a scenario explorer with enrollment forecasts, staffing, costs and street-network travel times.
-- [Does It Fit PDX](https://doesitfitpdx.org/map/): K-5 receiving schools under the recommendation, with new boundaries, high-crash streets, freeways and crossings.
+PPS has not shared this information, so community members made their own analyses:
+
+- [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walking, biking and driving times on streets for families at closing schools. It covers the recommendation and Scenarios A and B.
+- [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): compare scenarios, with enrollment forecasts, staffing, costs and travel times on streets.
+- [Does It Fit PDX](https://doesitfitpdx.org/map/): a map of the K-5 schools that get students under the recommendation. It shows new boundaries, high-crash streets, freeways and crossings.
 
 ## What's here
 
@@ -71,22 +73,23 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>.
 
-## How the times work
+## Assumptions for this analysis
 
-- Routing uses OpenStreetMap streets, sidewalks, paths and bridges (via OSMnx), from every 100 m grid cell to each school.
-- Walking is 2.8 mph. Biking is 8.7 mph on quiet streets, 8 on paths, 7.5 on busy streets with a bike lane and 5.6 on busy streets without one.
-- Crossing a busy street adds a delay based on its size and whether a signal or crosswalk is mapped within 30 m (see the table on the page).
-- Freeways and ramps aren't in the network. Each grid cell and school connects only to a street on its own side of a freeway.
-- Walking ignores one-way restrictions and can use stairs; biking can't. Contraflow bike lanes aren't modeled.
-- "Nearest" is not "assigned." Attendance boundaries decide assignment.
-- Dual language immersion (DLI) program moves in the plan aren't modeled yet. I may add them soon.
+- The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx).
+- Walking speed is 2.8 mph. Biking speed is 8.7 mph on quiet streets, 8 mph on paths, 7.5 mph on busy streets with a bike lane, and 5.6 mph on busy streets without a bike lane.
+- Crossing a busy street adds time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
+- Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of a freeway.
+- People who walk can use stairs and can go both ways on a one-way street. People on bikes cannot. The map does not include bike lanes that go against one-way traffic.
+- Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school.
+- Changes to dual language immersion (DLI) programs are not on the map yet. I may add them soon.
 
 ## Sources
 
-- Superintendent's “rightsizing” recommendation to the PPS board, Nov. 13, 2026. District overview: <https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview>
-- City of Portland, School Attendance Areas (current boundaries).
-- PPS “rightsizing” attendance boundary GIS layer (proposed changes). It omits Laurelhurst's grades 6–8 moving to Mt. Tabor, which was added by hand.
-- Street, address and map data © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+- PPS superintendent's recommendation to the school board, Nov. 13, 2026. [District overview](https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview).
+- PPS regional summaries of the recommendation, Nov. 17, 2026.
+- PPS “rightsizing” boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.
+- City of Portland school attendance areas.
+- Street, address and map data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 ## Rebuilding the data
 

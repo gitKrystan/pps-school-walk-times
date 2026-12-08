@@ -62,6 +62,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .cap{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;max-width:1240px}
 .notes p,.notes li{font-size:15px;max-width:65ch}.notes p{margin:0 0 10px}.notes ul{padding-left:18px;margin:0}
+.notes h3{font-size:16px;margin:18px 0 8px}.foot{border-top:1px solid var(--line)}.foot h2{font-size:15px;margin:0 0 6px}.foot ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted);max-width:90ch}.foot li{margin:2px 0}
 table.m{border-collapse:collapse;font-size:14px;width:100%}table.m td,table.m th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}table.m td:first-child,table.m th:first-child{text-align:left}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);z-index:900;pointer-events:none}
 a{color:var(--acc)}
@@ -103,37 +104,45 @@ a{color:var(--acc)}
     <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
   <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
-  <div><label class="t" for="lim"><span>Shade up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
+  <div><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
   <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p></div>
-  <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Grouped by high school region, as in PPS's regional summaries.</p>
+  <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Schools are in groups by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
  </aside>
 </div>
 <section class="band"><div class="notes">
- <div><h2>How the times work</h2>
- <p>The district is cut into 330-foot squares. Each one is routed along OpenStreetMap's streets, sidewalks, paths and bridges to every school nearby, and colored by the trip to the nearest school that's switched on.</p>
- <p>Walking is 2.8 mph. Biking is 8.7 mph on quiet streets, 8 on paths, 7.5 on busy streets with a bike lane and 5.6 on busy streets without one. The slower speeds stand in for traffic stress. Crossing a busy street adds the delays in the table.</p>
- <p>Freeways and their ramps are like walls. You get across only where a bridge or underpass goes over or under them.</p>
- <p>Walkers can take stairs and go either way on a one-way street. Bikes can't, so the lines between schools shift when you switch modes. Contraflow bike lanes aren't included. Times are for the trip to school.</p></div>
- <div><h2>Delay for crossing a street</h2>
+ <div><h2>Assumptions for this analysis</h2>
+ <p>The map divides the district into squares about 330 feet wide. For each square, I found the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges. The color of a square shows the time to the nearest open school.</p>
+ <p>Walking speed is 2.8 mph. Biking speed is 8.7 mph on quiet streets, 8 mph on paths, 7.5 mph on busy streets with a bike lane, and 5.6 mph on busy streets without a bike lane. Busy streets are slower because they are more stressful to ride on.</p>
+ <p>Freeways and their ramps are like walls. You can cross them only on a bridge or in an underpass.</p>
+ <p>People who walk can use stairs and can go both ways on a one-way street. People on bikes cannot. Because of this, the lines between schools can move when you change from walking to biking. The map does not include bike lanes that go against one-way traffic.</p>
+ <p>All times are for the trip to school.</p>
+ <p>Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school. You can show the boundaries on the map.</p>
+ <h3>Time to cross a busy street</h3>
  <table class="m"><tr><th>Street</th><th>Signal</th><th>Crosswalk</th><th>Neither</th></tr>
  <tr><td>Major arterial (MLK, Broadway, Sandy)</td><td>45 s</td><td>50 s</td><td>90 s</td></tr>
  <tr><td>Minor arterial</td><td>35 s</td><td>35 s</td><td>60 s</td></tr><tr><td>Collector</td><td>20 s</td><td>15 s</td><td>25 s</td></tr>
  <tr><td>Neighborhood street</td><td>0</td><td>0</td><td>0</td></tr></table>
- <p class="hint" style="margin-top:6px">Walking delays. Biking delays are about 15% shorter. A signal or crosswalk counts if it's mapped within 100 feet.</p></div>
- <div><h2>What the plan changes</h2>
+ <p class="hint" style="margin-top:6px">These times are for walking. For biking, they are about 15% shorter. A signal or crosswalk counts if it is on the map within 100 feet of the crossing.</p></div>
+ <div><h2>Summary of the PPS superintendent's recommendation</h2>
  <p><a href="https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview">Read PPS's overview of the recommendation</a>.</p>
- <p><b>Closing in 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.<br><b>Closing in 2028:</b> Irvington, Lewis, Marysville, Rose City Park and Woodmere. Beverly Cleary’s K-5 spends 2027–28 in the Irvington building, then moves back to its own building when Irvington closes.</p>
- <p><b>Becoming K-5 in 2027:</b> Beverly Cleary (6–8 to Beaumont), Laurelhurst (Mt. Tabor), Sunnyside (Hosford), Faubion (Ockley Green), Vernon (Harriet Tubman) and César Chávez (George). <b>In 2028:</b> Bridger (Harrison Park).</p>
- <p><b>Not modeled yet:</b> moves of dual language immersion (DLI) programs. I may add them soon.</p>
- <p>The school board votes Dec. 15, 2026.</p>
- <p>Nearest isn't the same as assigned. Your assigned school comes from the attendance boundary, which you can turn on above.</p>
- <p class="hint">Sources: the superintendent's recommendation to the board, Nov. 13, 2026; the City of Portland's school attendance areas; PPS's “rightsizing” boundary map and regional summaries, Nov. 17, 2026. That map leaves out Laurelhurst's grades 6–8 moving to Mt. Tabor, so that change was drawn in by hand. Street data © OpenStreetMap contributors.</p></div>
- <div><h2>Why this exists, and other maps like it</h2>
- <p>PPS's documents say the district looked at who lives within 1 and 1.5 miles of each school. The only method they've published draws circles around schools, which measures straight-line distance. Freeways, rivers and rail lines make that misleading: a house just across I-5 from a school can be inside the circle and still a long walk away. PPS has very likely done a street-network analysis like this one and not published it. If they do, I'll gladly check it and update the data here to match.</p>
- <p>Community analyses like this one fill the gap left by PPS's lack of communication. Others worth a look:</p>
- <ul><li><a href="https://chrisloer.github.io/pps-closures/">PPS Closure Commutes</a>: walk, bike and drive times along real streets for families at closing schools, under the recommendation and Scenarios A and B.</li><li><a href="https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&amp;school=Cleveland+High+School&amp;scenario=F#:~:text=0-,Travel">Right Size Portland</a>: a scenario explorer with enrollment forecasts, staffing, costs and street-network travel times.</li><li><a href="https://doesitfitpdx.org/map/">Does It Fit PDX</a>: K-5 receiving schools under the recommendation, with new boundaries, high-crash streets, freeways and crossings.</li></ul></div>
+ <p><b>Schools that close in fall 2027:</b> Beach, Buckman, Creston, Peninsula and Sabin.</p>
+ <p><b>Schools that close in fall 2028:</b> Irvington, Lewis, Marysville, Rose City Park and Woodmere. In 2027–28, Beverly Cleary K-5 students go to school in the Irvington building. In 2028, Irvington closes and they move back to the Beverly Cleary building.</p>
+ <p><b>K-8 schools that become K-5 in 2027</b> (where grades 6–8 go): Beverly Cleary (Beaumont), Laurelhurst (Mt. Tabor), Sunnyside (Hosford), Faubion (Ockley Green), Vernon (Harriet Tubman) and César Chávez (George). <b>In 2028:</b> Bridger (Harrison Park).</p>
+ <p><b>Not on this map yet:</b> changes to dual language immersion (DLI) programs. I may add them soon.</p>
+ <p>The school board votes on the plan on Dec. 15, 2026.</p></div>
+ <div><h2>Other analyses</h2>
+ <p>PPS documents say that the district looked at how many students live within 1 mile and 1.5 miles of each school. The only method PPS has published uses a circle around each school. A circle measures straight-line distance. Freeways, rivers and rail lines make straight-line distance wrong for many homes. For example, a home across I-5 from a school can be inside the circle but far from the school on foot.</p>
+ <p>PPS has probably also done a street-network analysis like this one, but it has not published one. If PPS publishes it, I will check it and update this map to match.</p>
+ <p>PPS has not shared this information, so community members made their own analyses:</p>
+ <ul><li><a href="https://chrisloer.github.io/pps-closures/">PPS Closure Commutes</a>: walking, biking and driving times on streets for families at closing schools. It covers the recommendation and Scenarios A and B.</li><li><a href="https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&amp;school=Cleveland+High+School&amp;scenario=F#:~:text=0-,Travel">Right Size Portland</a>: compare scenarios, with enrollment forecasts, staffing, costs and travel times on streets.</li><li><a href="https://doesitfitpdx.org/map/">Does It Fit PDX</a>: a map of the K-5 schools that get students under the recommendation. It shows new boundaries, high-crash streets, freeways and crossings.</li></ul></div>
 </div></section>
+<footer class="band foot"><h2>Sources</h2><ul>
+ <li>PPS superintendent's recommendation to the school board, Nov. 13, 2026.</li>
+ <li>PPS regional summaries of the recommendation, Nov. 17, 2026.</li>
+ <li>PPS “rightsizing” boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.</li>
+ <li>City of Portland school attendance areas.</li>
+ <li>Street and address data © OpenStreetMap contributors.</li></ul></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
 const BANDS={walk:[5,10,15,20,25,30,45,60],bike:[3,6,9,12,15,20,30,45]};
@@ -148,9 +157,9 @@ C27.forEach(i=>TAGS.elem[i]=['Closes 2027','close']);C28.forEach(i=>TAGS.elem[i]
 ['cleary','laurelhurst','sunnyside','faubion','vernon'].forEach(i=>TAGS.elem[i]=['6–8 ends 2027','change']);TAGS.elem.bridger=['6–8 ends 2028','change'];TAGS.elem.chavez=['Immersion only from 2027','change'];
 E27.forEach(i=>TAGS.middle[i]=['6–8 ends 2027','close']);TAGS.middle.bridger=['6–8 ends 2028','close'];TAGS.middle.creston=['Closes 2027','close'];TAGS.middle.marysville=['Closes 2028','close'];
 for(const lv of ['elem','middle'])for(const[k,v]of Object.entries(LOT))TAGS[lv][k]=[v,'lottery'];
-const SCN={today:'Every school open today. Lottery schools are off because they have no neighborhood.',
- p27:'Beach, Buckman, Creston, Peninsula and Sabin closed. Six K-8s lose grades 6–8. Cleary shares Irvington’s building.',
- p28:'The full plan. Irvington, Lewis, Marysville, Rose City Park and Woodmere also closed, and Bridger loses grades 6–8.'};
+const SCN={today:'All schools that are open today. Lottery schools are off because they do not have a neighborhood boundary.',
+ p27:'Beach, Buckman, Creston, Peninsula and Sabin are closed. Six K-8s no longer have grades 6–8. Beverly Cleary K-5 is in the Irvington building.',
+ p28:'The full plan. Irvington, Lewis, Marysville, Rose City Park and Woodmere also close. Bridger no longer has grades 6–8.'};
 function preset(name,lv){const o={};M.levels[lv].schools.forEach(s=>o[s.id]=name==='p28'?!!s.on:!LOT[s.id]);
  if(name==='p27'){if(lv==='elem'){[...C27,'chavez','cleary'].forEach(i=>o[i]=false);o.irvington=true}else{[...E27,'creston'].forEach(i=>o[i]=false)}}
  return o}
@@ -190,7 +199,7 @@ function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringif
 function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 const schools=()=>M.levels[S.level].schools;
 function col(i){const h=(i*137.508)%360;return `hsl(${h} 62% 46%)`}
-function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
+function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix of schools. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
 function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
 
 function best(idx){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
@@ -234,7 +243,7 @@ function legend(){
  const bands=BANDS[S.mode];let prev=0;
  $('lim').max=S.mode==='walk'?60:45;$('lim').value=S.lim[S.mode];$('limv').textContent=S.lim[S.mode]+' min';
  if(S.view==='heat'){$('leg').innerHTML=`<div class="bar">${bands.map((b,i)=>`<span style="background:${RAMP[i]}"></span>`).join('')}</div><div class="ticks">${[0,...bands].map(b=>`<span>${b}</span>`).join('')}</div>`;$('legnote').textContent='Minutes to the nearest open school'}
- else{$('leg').innerHTML='';$('legnote').textContent='Each area takes the color of its nearest school’s dot. Paler means farther.'}
+ else{$('leg').innerHTML='';$('legnote').textContent='Each area has the color of its nearest school. A lighter color means a longer trip.'}
 }
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
@@ -243,14 +252,14 @@ function list(){
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
- if(r<0||q<0||r>=g.nr||q>=g.nc)return '<div class="pop">Outside the study area.</div>';
+ if(r<0||q<0||r>=g.nr||q>=g.nc)return '<div class="pop">This place is outside the map area.</div>';
  const a1=assigned(ll,S.level+'_current'),a2=assigned(ll,S.level+'_proposed'),lvn=S.level==='elem'?'Elementary':'Middle';
  const lvn2=S.level==='elem'?'K–5':'6–8';const asg=(a1||a2)?`<p class="hint" style="margin:6px 0 0">${lvn2} school assigned here: <b>${esc(a1||'none')}</b> now${a2&&a2!==a1?`, <b>${esc(a2)}</b> under the plan`:a2?', unchanged under the plan':''}</p>`:'';
  const idx=r*g.nc+q,on=S.on[S.level],f=v=>v>=255?'—':(v/2).toFixed(v%2?1:0).replace('.5','½')+' min';
  const w=data[S.level+'_walk'],b=data[S.level+'_bike'],tm=(d,s)=>{for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===s)return d.t[idx*d.k+j];return 255};
  const ids=new Set();for(const d of [w,b])for(let j=0;j<d.k;j++){const s=d.o[idx*d.k+j];if(s!==255&&on[schools()[s].id])ids.add(s)}
  const rows=[...ids].map(s=>({s,w:tm(w,s),b:tm(b,s)})).sort((a,c)=>a.w-c.w||a.b-c.b).slice(0,6);
- if(!rows.length)return `<div class="pop">No open school within reach, or no street access here.${asg}</div>`;
+ if(!rows.length)return `<div class="pop">No open school is near enough, or there is no street here.${asg}</div>`;
  return `<div class="pop"><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col(x.s)}"></i> ${esc(schools()[x.s].name)}</td><td class="n">${f(x.w)}</td><td class="n">${f(x.b)}</td></tr>`).join('')}</table>${asg}</div>`;
 }
 function polyKm2(rings){let a=0;for(const r of rings){let s=0;const k=111.32*Math.cos(45.53*Math.PI/180);for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]*k)*(r[i][1]*111.32)-(r[i][0]*k)*(r[j][1]*111.32);a+=Math.abs(s)/2}return a}
@@ -261,7 +270,7 @@ function areaStats(rings,i){const g=M.grid;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for
  return tot?mine/tot:null}
 function closedPopup(i){const s=schools()[i],t=TAGS[S.level][s.id],closed=t&&t[1]==='close';
  const inner=popup(L.latLng(s.lat,s.lon)).replace(/^<div class="pop">/,'').replace(/<\/div>$/,'');
- return `<div class="pop"><b style="font-size:15px">${esc(s.name)}</b><span class="tag t-${closed?'close':'lottery'}">${closed?'Closed in this scenario':'Switched off'}</span><p class="hint" style="margin:4px 0 6px">Times from this building to the schools that are open:</p>${inner}</div>`}
+ return `<div class="pop"><b style="font-size:15px">${esc(s.name)}</b><span class="tag t-${closed?'close':'lottery'}">${closed?'Closed in this scenario':'Switched off'}</span><p class="hint" style="margin:4px 0 6px">Times from this building to the open schools:</p>${inner}</div>`}
 function schoolPopup(i){
  const s=schools()[i],t=TAGS[S.level][s.id],g=M.grid,cell=(g.dlat*111.32)*(g.dlon*111.32*Math.cos(45.53*Math.PI/180)),lv=S.level==='elem'?'K–5':'6–8';
  let all=0,within=0;if(LAST){const lim=S.lim[S.mode]*2;for(let k=0;k<LAST.near.length;k++)if(LAST.near[k]===i){all++;if(LAST.mins[k]<=lim)within++}}
@@ -273,11 +282,11 @@ function schoolPopup(i){
  for(const[key,label]of [[S.level+'_current',`${lv} attendance area now`],[S.level+'_proposed','Under the 2028 plan']]){const rg=ringsOf(s,key);
   if(!rg){h+=`<tr><td>${label}</td><td class="n">none</td></tr>`;continue}
   h+=`<tr><td>${label}</td><td class="n">${sqmi(polyKm2(rg))}</td></tr>`;
-  if(on&&LAST){const f=areaStats(rg,i);if(f!=null)h+=`<tr><td class="hint">…where it's the nearest (${md})</td><td class="n">${pct(f)}</td></tr>`}}
- if(on){const a=all*cell,w=within*cell;h+=`<tr><td>Nearest ${lv} school (${md}) for</td><td class="n">${sqmi(a)}</td></tr><tr><td>…of that, within ${S.lim[S.mode]} min</td><td class="n">${sqmi(w)}</td></tr>`}
- else h+=`<tr><td colspan="2" class="hint">Switched off, so it isn't anyone's nearest school.</td></tr>`;
+  if(on&&LAST){const f=areaStats(rg,i);if(f!=null)h+=`<tr><td class="hint">…where it is the nearest (${md})</td><td class="n">${pct(f)}</td></tr>`}}
+ if(on){const a=all*cell,w=within*cell;h+=`<tr><td>Area where it is the nearest ${lv} school (${md})</td><td class="n">${sqmi(a)}</td></tr><tr><td>…and within ${S.lim[S.mode]} min</td><td class="n">${sqmi(w)}</td></tr>`}
+ else h+=`<tr><td colspan="2" class="hint">This school is off, so it is not the nearest school for any area.</td></tr>`;
  if(home){const gg=M.grid,r=Math.floor((home.lat-gg.lat0)/gg.dlat),q=Math.floor((home.lng-gg.lon0)/gg.dlon),idx=r*gg.nc+q;
-  const tm=d=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not one of the nearest'};
+  const tm=d=>{if(r<0||q<0||r>=gg.nr||q>=gg.nc)return '—';for(let j=0;j<d.k;j++)if(d.o[idx*d.k+j]===i){const v=d.t[idx*d.k+j];return (v/2).toFixed(v%2?1:0).replace('.5','½')+' min'}return 'not near'};
   h+=`<tr><td>From your pin: walk</td><td class="n">${tm(data[S.level+'_walk'])}</td></tr><tr><td>From your pin: bike</td><td class="n">${tm(data[S.level+'_bike'])}</td></tr>`}
  return h+`</table></div>`}
 function clearHome(){if(home&&home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}
@@ -292,7 +301,7 @@ function basemap(){
  for(const c of [5,4]){const lines=B.roads.filter(r=>r[0]===c).map(r=>r[2].map(([x,y])=>[y,x]));
   L.polyline(lines,{pane:'fwy',color:fc,weight:FW[c][0],opacity:.9,interactive:false,lineCap:'butt'}).addTo(baseLayer)}
  for(const c of [5,4]){const lines=B.roads.filter(r=>r[0]===c).map(r=>r[2].map(([x,y])=>[y,x]));
-  L.polyline(lines,{pane:'fwy',color:fw,weight:FW[c][1],opacity:1}).bindTooltip(c===4?'Freeway: a barrier you can cross only on a bridge or underpass':'Freeway ramp: not crossable on foot or by bike',{sticky:true}).addTo(baseLayer)}
+  L.polyline(lines,{pane:'fwy',color:fw,weight:FW[c][1],opacity:1}).bindTooltip(c===4?'Freeway: you can cross only on a bridge or in an underpass':'Freeway ramp: you cannot cross on foot or by bike',{sticky:true}).addTo(baseLayer)}
  B.roads.forEach(([c,n,p])=>{if(c>=4)return;const k=c+'|'+n;(named[k]=named[k]||[]).push(p.map(([x,y])=>[y,x]))});
  Object.entries(named).forEach(([k,lines])=>{const [c,n]=k.split('|');const pl=L.polyline(lines,{pane:'roads',color:road,weight:W[c],opacity:c==4?.5:.7});if(n)pl.bindTooltip(n,{sticky:true});pl.addTo(baseLayer)});
 }
@@ -348,7 +357,7 @@ $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
 $('reset').onclick=()=>{map.closePopup();Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:20,bike:10}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
- try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens exactly this view, pin included.'}
+ try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
  catch(e){m.textContent='Copy this link: '+url}};
 let ADDR=null,addrP=null;
 const DIRS={north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw'};
