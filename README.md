@@ -54,6 +54,8 @@ PPS has not shared this information, so community members made their own analyse
 - [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): enrollment forecasts, staffing, costs and travel times on streets.
 - [Does It Fit PDX](https://doesitfitpdx.org/map/): new boundaries, high-crash streets, freeways and crossings.
 
+Metro, the regional government, publishes the [Safe Routes to School Walkshed Analysis Tool](https://gis.oregonmetro.gov/schoolwalksheds/). It shows the area within a 1-mile walk on streets and trails around each public school in the region today, with data on students, crashes and missing sidewalks. It does not show the closure plan.
+
 ## What's here
 
 | Path | What it is |
