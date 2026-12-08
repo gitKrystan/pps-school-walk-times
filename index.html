@@ -71,7 +71,7 @@ a{color:var(--acc)}
 </style></head><body>
 <header class="band">
 <p class="kicker">Portland Public Schools · 2026 “Rightsizing” School Closure Plan</p>
-<h1 id="h1">How far is the walk to a K–5 school?</h1>
+<h1 id="h1">How far is the walk to a neighborhood K–5 school?</h1>
 <p class="lede">The superintendent's plan would close ten elementary schools and end grades 6–8 at seven K-8s. How far are we willing to go?</p>
 <div class="trust">
  <h2>Is this AI slop? Why should I trust it?</h2>
@@ -281,7 +281,7 @@ function pins(){
 function refresh(){pins();render()}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
  if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
-function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a ${S.level==='elem'?'K–5':'6–8'} school?`}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a neighborhood ${S.level==='elem'?'K–5':'6–8'} school?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
 async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
