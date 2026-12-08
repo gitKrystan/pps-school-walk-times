@@ -49,7 +49,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .sch button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:1px 4px;opacity:0;position:absolute;right:0;top:5px;background:var(--panel)}
 .sch:hover button,.sch button:focus-visible{opacity:1}.sch button:hover{color:var(--ink);text-decoration:underline}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.row button{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}.row button:hover{text-decoration:underline}.acts{display:flex;gap:14px}
-.rg{margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}
+.rg{display:block;background:none;border:0;padding:0;font-family:inherit;text-align:left;cursor:pointer;margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.rg:first-child{margin-top:0}.rg:hover,.rg:focus-visible{color:var(--ink)}
 .hint{font-size:13px;color:var(--muted);margin:0}
 .leaflet-container{font:inherit;background:var(--land)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--panel);color:var(--ink)}
@@ -57,8 +57,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .pop th{font-size:12px;color:var(--muted);text-align:right;font-weight:600;padding:0 6px}
 .lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
 .lbl::before{display:none}.hotpin{filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
-.far .lbl,.far2 .blbl{display:none}.far .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
-.blbl{background:none;border:0;box-shadow:none;font-weight:600;font-style:italic;font-size:12px;color:var(--bnd);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}.blbl::before{display:none}
+.far2 .lbl{display:none}.far2 .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
 #scnote{margin-top:6px;display:grid}#scnote>span{grid-area:1/1}#sharemsg{overflow-wrap:anywhere}
@@ -262,8 +261,7 @@ function drawBnd(){
  bndLayer.clearLayers();if(S.bnd==='none')return;
  const c=css('--bnd'),h=css('--bg');BD[S.level+'_'+S.bnd].forEach(([n,rings,[x,y]])=>{const ll=rings.map(r=>r.map(([a,b])=>[b,a]));
   L.polygon(ll,{pane:'bnd',fill:false,color:h,weight:4.5,opacity:.45,interactive:false}).addTo(bndLayer);
-  L.polygon(ll,{pane:'bnd',fill:false,color:c,weight:1.8,dashArray:'6 4',lineCap:'butt',opacity:1,interactive:false}).addTo(bndLayer);
-  L.tooltip({permanent:true,direction:'center',className:'blbl',pane:'bnd'}).setLatLng([y,x]).setContent(esc(n)).addTo(bndLayer)});
+  L.polygon(ll,{pane:'bnd',fill:false,color:c,weight:1.8,dashArray:'6 4',lineCap:'butt',opacity:1,interactive:false}).addTo(bndLayer);});
 }
 function inPoly(lat,lng,rings){let ins=false;for(const r of rings){for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}}return ins}
 function assigned(ll,key){const f=BD[key].find(([n,rings])=>inPoly(ll.lat,ll.lng,rings));return f?f[0]:null}
@@ -279,7 +277,7 @@ function legend(){
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
  const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
- let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<p class="rg">${esc(RGN[rg=s.region])}</p>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
+ let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<button class="rg" data-rg="${s.region}" title="Zoom the map to this region">${esc(RGN[rg=s.region])}</button>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -391,7 +389,12 @@ $('lim').oninput=e=>{const v=limKey?+e.target.value:snapLim(+e.target.value);e.t
 let hot=null,hotTip=null,hotR=null;const hiPin=id=>{if(hot){map.removeLayer(hot);hot=null}if(hotTip){hotTip.classList.remove('hot');hotTip=null}if(!id)return;
  hotR=hotR||L.svg({pane:'pinhot'});pinLayer.eachLayer(m=>{if(m._sid===id&&m.setRadius&&m.options.fill!==false){
   hot=L.circleMarker(m.getLatLng(),{renderer:hotR,radius:10,color:'#fff',weight:4,fillColor:m.options.fillColor,fillOpacity:1,interactive:false,className:'hotpin'}).addTo(map);
-  hotTip=m.getTooltip()?.getElement()||null;hotTip?.classList.add('hot')}})};
+  hotTip=m.getTooltip()?.getElement()||null;hotTip?.classList.add('hot')}});
+ if(!hot){const s=schools().find(x=>x.id===id);if(s)hot=L.circleMarker([s.lat,s.lon],{renderer:hotR,radius:9,color:'#fff',weight:3.5,fill:false,interactive:false,className:'hotpin'}).addTo(map)}};
+$('list').addEventListener('click',e=>{const b=e.target.closest('.rg');if(!b)return;const ss=schools().filter(x=>x.region===b.dataset.rg);if(!ss.length)return;
+ const nm=ss.map(x=>x.name),bb=L.latLngBounds(ss.map(x=>[x.lat,x.lon]));
+ for(const k of [S.level+'_current',S.level+'_proposed'])(BD[k]||[]).forEach(([n,rings])=>{if(nm.some(x=>x===n||x.startsWith(n+' ')))rings.forEach(rr=>rr.forEach(([a,c])=>bb.extend([c,a])))});
+ map.closePopup();map.flyToBounds(bb,{padding:[20,20],duration:.6})});
 $('list').addEventListener('mouseover',e=>{const r=e.target.closest('.sch');hiPin(r?r.querySelector('input').dataset.id:null)});
 $('list').addEventListener('mouseleave',()=>hiPin(null));
 $('list').addEventListener('focusin',e=>{const r=e.target.closest('.sch');if(r)hiPin(r.querySelector('input').dataset.id)});
