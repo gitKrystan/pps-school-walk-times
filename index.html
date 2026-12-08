@@ -36,7 +36,7 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;margin-top:2px;border-radius:4px;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--ink)}
 .sl input::-moz-range-thumb{width:10px;height:18px;border-radius:4px;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--ink)}
 .sl input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#ticks{position:relative;height:15px;margin:2px 8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}#ticks span{position:absolute;top:0;transform:translateX(-50%)}
+#ticks{position:relative;height:15px;margin:2px 8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}#ticks span{position:absolute;top:0;transform:translateX(-50%)}#mi{position:relative;height:16px;margin:3px 8px 0;font-size:12px;color:var(--ink)}#mi button{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font:inherit;color:inherit;background:none;border:0;padding:3px 2px 0;cursor:pointer;line-height:1.1}#mi button::before{content:"";position:absolute;left:50%;top:-3px;height:5px;border-left:1.5px solid currentColor}#mi button:hover,#mi button[aria-pressed=true]{font-weight:700}
 .chk{display:flex;gap:8px;align-items:flex-start;line-height:1.35;font-size:14px;font-weight:600}.chk input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--acc)}
 .bar{display:flex;height:10px}.bar span{flex:1}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
@@ -107,7 +107,7 @@ a{color:var(--acc)}
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
   <div id="langw" hidden><p class="cap" id="langc">DLI languages</p><div class="langs" role="group" aria-labelledby="langc"><label class="chk"><input type="checkbox" data-l="all"> All</label><label class="chk"><input type="checkbox" data-l="S"> Spanish</label><label class="chk"><input type="checkbox" data-l="M"> Mandarin</label><label class="chk"><input type="checkbox" data-l="J"> Japanese</label><label class="chk"><input type="checkbox" data-l="R"> Russian</label><label class="chk"><input type="checkbox" data-l="V"> Vietnamese</label></div><p class="hint" style="margin-top:6px">A family applies to one language. With more than one checked, each place shows the nearest school with any of them.</p></div>
   <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share" title="Copies a link that opens the map just as you see it now: the schools, map settings, zoom and any address you entered">Copy link to this view</button></span><p id="sharemsg" role="status" hidden></p></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p></div>
-  <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="1"></div><div id="ticks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
+  <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="0.5"></div><div id="ticks"></div><div id="mi" aria-label="Distance marks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div class="dg"><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div>
    <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
@@ -123,7 +123,7 @@ a{color:var(--acc)}
   <div class="dg"><p class="cap">Straight-line distance</p>
    <label class="chk"><input type="checkbox" id="rad"><span class="ln" aria-hidden="true"></span>1 mile from each open school</label>
    <label class="chk"><input type="checkbox" id="rad2"><span class="ln dash" aria-hidden="true"></span>1.5 miles from each open school</label>
-   <p class="hint">PPS planning documents use these distances. Compare them with the real trip times.</p></div>
+   <p class="hint">PPS planning documents use these distances. Compare them with the real trip times: the marks under the “Show times up to” slider are 1 and 1½ miles of travel at the map’s walking speed (2.4 mph) or biking speed (8 mph).</p></div>
   </div></details>
   <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Schools are in groups by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
@@ -366,7 +366,8 @@ function inPoly(lat,lng,rings){let ins=false;for(const r of rings){for(let i=0,j
 function assigned(ll,key){const f=BD[key].find(([n,rings])=>inPoly(ll.lat,ll.lng,rings));return f?f[0]:null}
 function legend(){
  const bands=BANDS[S.mode],mx=S.mode==='walk'?60:45,mn=1,lim=S.lim[S.mode],at=v=>(Math.max(v,mn)-mn)/(mx-mn)*100;
- $('lim').max=mx;$('lim').value=lim;$('limv').textContent=lim+' min';
+ $('lim').max=mx;$('lim').value=lim;const mk=MI(S.mode).find(x=>x[0]===lim);$('limv').textContent=fmtMin(lim)+(mk?` · ${mk[1]} ${S.mode==='walk'?'walk':'ride'}`:'');
+ $('mi').innerHTML=MI(S.mode).map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===lim}" style="left:${at(v)}%" title="${l} at ${MPH[S.mode]} mph is about ${fmtMin(v)}">${l}</button>`).join('');
  let prev=0;const stops=bands.map((b,i)=>{const a=at(prev),z=at(b);prev=b;return `${RAMP[i]} ${a}% ${z}%`}).join(',');
  $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
  $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
@@ -515,8 +516,13 @@ $('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
 $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
 $('edges').onchange=e=>{S.edges=e.target.checked;render()};$('asg').onchange=e=>{S.asg=e.target.checked;setBtn();render()};$('rad').onchange=e=>{S.rad=e.target.checked;render()};$('rad2').onchange=e=>{S.rad2=e.target.checked;render()};$('ppl').onchange=e=>{S.ppl=e.target.checked;render()};$('t1m').onchange=e=>{S.t1m=e.target.checked;list();pins();render()};$('dlm').onchange=e=>{S.dlm=e.target.checked;list();pins();render()};for(const f of ['all','t1'])$('f-'+f).onclick=()=>{S.foc=f;setBtn();list();pins();render()};
 // light snap: values near a color boundary jump to it (zone scales with the gap between boundaries); keyboard steps one minute without snapping
-const snapLim=v=>{const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return v};
-let limKey=false;$('lim').addEventListener('keydown',()=>{limKey=true});$('lim').addEventListener('keyup',()=>{limKey=false});$('lim').addEventListener('blur',()=>{limKey=false});
+// 1 and 1.5 miles of travel at the model's speeds (scripts/analyze.py), rounded down to the half minute the travel times are stored in
+const MPH={walk:2.4,bike:8},MI=md=>[[1,'1 mi'],[1.5,'1½ mi']].map(([d,l])=>[Math.floor(d/MPH[md]*120)/2,l]);
+const fmtMin=v=>(v%1?Math.floor(v)+'½':v)+' min';
+const snapLim=v=>{for(const[m]of MI(S.mode))if(Math.abs(v-m)<=(S.mode==='walk'?1.5:.75))return m;const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return Math.round(v)};
+let limKey=false;$('lim').addEventListener('keydown',e=>{limKey=true;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;e.preventDefault();
+ const c=S.lim[S.mode],st=[...Array(+$('lim').max).keys()].map(i=>i+1).concat(MI(S.mode).map(x=>x[0])).sort((a,b)=>a-b),n=d>0?st.find(x=>x>c):st.reverse().find(x=>x<c);if(n!=null){S.lim[S.mode]=n;render()}});
+$('mi').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.lim[S.mode]=+b.dataset.v;render()}});$('lim').addEventListener('keyup',()=>{limKey=false});$('lim').addEventListener('blur',()=>{limKey=false});
 $('lim').oninput=e=>{const v=limKey?+e.target.value:snapLim(+e.target.value);e.target.value=v;if(v!==S.lim[S.mode]){S.lim[S.mode]=v;render()}};
 // hovering or focusing a school in the list emphasizes its dot on the map
 let hot=null,hotTip=null,hotR=null;const hiPin=id=>{if(hot){map.removeLayer(hot);hot=null}if(hotTip){hotTip.classList.remove('hot');hotTip=null}if(!id)return;
