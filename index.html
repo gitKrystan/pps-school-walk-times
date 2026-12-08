@@ -30,7 +30,13 @@ h2{font:700 21px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px}
 .seg button[aria-pressed=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
 .seg button:focus-visible,.sch:focus-within,.chk:focus-within{outline:2px solid var(--acc);outline-offset:-2px}
 label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
-input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.sl{position:relative;height:28px}.sl .bar,#dim{position:absolute;left:8px;right:8px;top:9px;height:10px;border-radius:2px}#dim{background:var(--panel);opacity:.8;border-radius:0 2px 2px 0}
+.sl input{position:absolute;inset:0;width:100%;height:28px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:28px;background:transparent}.sl input::-moz-range-track{height:28px;background:transparent}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;margin-top:2px;border-radius:4px;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--ink)}
+.sl input::-moz-range-thumb{width:10px;height:18px;border-radius:4px;background:var(--ink);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--ink)}
+.sl input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#ticks{position:relative;height:15px;margin:2px 8px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}#ticks span{position:absolute;top:0;transform:translateX(-50%)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
 .bar{display:flex;height:10px}.bar span{flex:1}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
@@ -102,8 +108,7 @@ a{color:var(--acc)}
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
   <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share">Copy link</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
-  <div><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
-  <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p></div>
+  <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="1"></div><div id="ticks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
   <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
@@ -245,10 +250,13 @@ function drawBnd(){
 function inPoly(lat,lng,rings){let ins=false;for(const r of rings){for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}}return ins}
 function assigned(ll,key){const f=BD[key].find(([n,rings])=>inPoly(ll.lat,ll.lng,rings));return f?f[0]:null}
 function legend(){
- const bands=BANDS[S.mode];let prev=0;
- $('lim').max=S.mode==='walk'?60:45;$('lim').value=S.lim[S.mode];$('limv').textContent=S.lim[S.mode]+' min';
- if(S.view==='heat'){$('leg').innerHTML=`<div class="bar">${bands.map((b,i)=>`<span style="background:${RAMP[i]}"></span>`).join('')}</div><div class="ticks">${[0,...bands].map(b=>`<span>${b}</span>`).join('')}</div>`;$('legnote').textContent='Minutes to the nearest open school'}
- else{$('leg').innerHTML='';$('legnote').textContent='Each area has the color of its nearest school. A lighter color means a longer trip.'}
+ const bands=BANDS[S.mode],mx=S.mode==='walk'?60:45,mn=1,lim=S.lim[S.mode],at=v=>(Math.max(v,mn)-mn)/(mx-mn)*100;
+ $('lim').max=mx;$('lim').value=lim;$('limv').textContent=lim+' min';
+ let prev=0;const stops=bands.map((b,i)=>{const a=at(prev),z=at(b);prev=b;return `${RAMP[i]} ${a}% ${z}%`}).join(',');
+ $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
+ $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
+ $('ticks').innerHTML=bands.map(b=>`<span style="left:${at(b)}%">${b}</span>`).join('');
+ $('legnote').textContent=S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
 }
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
