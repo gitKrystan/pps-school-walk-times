@@ -34,12 +34,19 @@ wet=prep(unary_union(w.geometry.values).buffer(0))
 is_wet=np.array([wet.contains(Point(x,y)) for x,y in zip(clon,clat)])
 print('grid',nr,nc,'wet',is_wet.sum(),flush=True)
 L=levels()
-if "--kid" in sys.argv: A.KID_NOLANE=True
+A.KID_NOLANE=True   # students walk their bikes on busy streets with no bike lane
 _B=json.load(open('out/basemap.json'))
-FWY=shapely.STRtree([LineString(p) for c,n,p in _B['roads'] if c in (4,5) and len(p)>1])
-print('freeway barrier lines',len(FWY.geometries),flush=True)
+_bar=[LineString(p) for c,n,p in _B['roads'] if c in (4,5) and len(p)>1]
+_r=gpd.read_file('rail.geojson')
+for col in ('bridge','tunnel'):
+    if col in _r.columns: _r=_r[_r[col].isna()|_r[col].isin(['no'])]
+_bar+=[g for g in _r.geometry if g.geom_type=='LineString']
+for g in w.geometry.boundary:
+    _bar+=list(getattr(g,'geoms',[g]))
+print('barrier lines: freeway',sum(1 for c,n,p in _B['roads'] if c in (4,5)),'rail',len(_r),'total',len(_bar),flush=True)
+FWY=shapely.STRtree(_bar)
 def snap(tree,ny,nx_,plat,plon,k=12):
-    # nearest node whose straight connector doesn't cross a freeway or ramp
+    # nearest node whose straight connector doesn't cross a freeway, ramp, rail line or shoreline
     d,i=tree.query(A.m_xy(plat,plon),k=k); d=d*6371000
     segs=shapely.linestrings(np.stack([np.stack([np.repeat(plon[:,None],k,1),np.repeat(plat[:,None],k,1)],-1),
                                       np.stack([nx_[i],ny[i]],-1)],2).reshape(-1,2,2))
@@ -49,11 +56,11 @@ def snap(tree,ny,nx_,plat,plon,k=12):
 meta={"grid":dict(lat0=lat0,lon0=lon0,dlat=dlat,dlon=dlon,nr=nr,nc=nc),"levels":{}}
 for lv in L: meta["levels"][lv]={"schools":L[lv],"k":sum(K[lv])}
 full={}
-for mode in (("bike",) if A.KID_NOLANE else ("walk","bike")):
+for mode in ("walk","bike"):
     G=build(mode); R=G.reverse(copy=False)
     ids=list(G.nodes); ny=np.array([G.nodes[n]['y'] for n in ids]); nx_=np.array([G.nodes[n]['x'] for n in ids])
     tree=BallTree(A.m_xy(ny,nx_),metric='haversine')
-    cd,ci,moved=snap(tree,ny,nx_,clat,clon); print(mode,'cells re-snapped across freeways',moved,flush=True)
+    cd,ci,moved=snap(tree,ny,nx_,clat,clon); print(mode,'cells re-snapped across barriers',moved,flush=True)
     access=cd/(A.WALK_KMH/3.6); bad=(cd>160)|is_wet
     pos={n:i for i,n in enumerate(ids)}
     cache={}
@@ -63,7 +70,7 @@ for mode in (("bike",) if A.KID_NOLANE else ("walk","bike")):
             key=(round(s['lat'],5),round(s['lon'],5))
             if key not in cache:
                 _,si,mv=snap(tree,ny,nx_,np.array([s['lat']]),np.array([s['lon']])); sn=ids[si[0]]
-                if mv: print(mode,s['id'],'school re-snapped to same side of freeway',flush=True)
+                if mv: print(mode,s['id'],'school re-snapped to same side of barrier',flush=True)
                 tt=nx.single_source_dijkstra_path_length(R,sn,cutoff=CUT[mode],weight='tt')
                 nt=np.full(len(ids),np.inf,dtype=np.float32)
                 for n,t in tt.items(): nt[pos[n]]=t
@@ -80,5 +87,5 @@ for mode in (("bike",) if A.KID_NOLANE else ("walk","bike")):
         o=np.where(half==255,255,o).astype(np.uint8)
         with open(f'{OUT}/{lv}_{mode}.bin','wb') as f: f.write(o.tobytes()); f.write(half.tobytes())
         print(mode,lv,'cells reachable',int((half[:,0]<255).sum()),flush=True)
-if not A.KID_NOLANE: json.dump(meta,open(f'{OUT}/meta_raw.json','w'),ensure_ascii=False,separators=(',',':'))
-np.savez_compressed('full_times_kid.npz' if A.KID_NOLANE else 'full_times.npz',**{f'{a}_{b}':v for (a,b),v in full.items()})
+json.dump(meta,open(f'{OUT}/meta_raw.json','w'),ensure_ascii=False,separators=(',',':'))
+np.savez_compressed('full_times.npz',**{f'{a}_{b}':v for (a,b),v in full.items()})

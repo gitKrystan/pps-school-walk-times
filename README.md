@@ -50,8 +50,8 @@ PPS has probably also done a street-network analysis like this one, but it has n
 
 PPS has not shared this information, so community members made their own analyses:
 
-- [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walking, biking and driving times on streets for families at closing schools. It covers the recommendation and Scenarios A and B.
-- [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): compare scenarios, with enrollment forecasts, staffing, costs and travel times on streets.
+- [PPS Closure Commutes](https://chrisloer.github.io/pps-closures/): walking, biking and driving times on streets for families at closing schools.
+- [Right Size Portland](https://rightsizepdx.com/rightsizing-scenario-explorer.html?year=2027-28&school=Cleveland+High+School&scenario=F#:~:text=0-,Travel): enrollment forecasts, staffing, costs and travel times on streets.
 - [Does It Fit PDX](https://doesitfitpdx.org/map/): a map of the K-5 schools that get students under the recommendation. It shows new boundaries, high-crash streets, freeways and crossings.
 
 ## What's here
@@ -76,9 +76,9 @@ Then open <http://localhost:8000>.
 ## Assumptions for this analysis
 
 - The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx).
-- Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on quiet streets, 8 mph on paths and 7.5 mph on busy streets with a bike lane. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.
+- Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on all streets and paths. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.
 - Crossing a busy street is assumed to add time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
-- Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of a freeway.
+- Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of any freeway, rail line or shoreline.
 - People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
 - Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school.
 - Changes to dual language immersion (DLI) programs are not on the map yet. I may add them soon.
@@ -95,9 +95,9 @@ Then open <http://localhost:8000>.
 
 Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 2.
 
-1. `scripts/download.py` fetches the walk and bike networks, water and parks.
+1. `scripts/download.py` fetches the walk and bike networks, water and parks. `scripts/get_rail.py` fetches rail lines, which are barriers like freeways.
 2. `scripts/basemap_city.py` builds the basemap, including freeway and ramp lines used as barriers.
-3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times. Run it again with `--kid` to write the bike times used on the page, where students walk their bikes on busy streets without a bike lane.
+3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times.
 4. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
 5. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
 
