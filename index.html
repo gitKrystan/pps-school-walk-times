@@ -137,13 +137,14 @@ a{color:var(--acc)}
  <p>The school board votes on the plan on Dec. 15, 2026.</p></div>
 </div></section>
 <footer class="band foot"><h2>Sources</h2><ul>
- <li>PPS superintendent's recommendation to the school board, Nov. 13, 2026.</li>
+ <li><a href="https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview">PPS superintendent's recommendation</a> to the school board, Nov. 13, 2026.</li>
  <li>PPS regional summaries of the recommendation, Nov. 17, 2026.</li>
- <li>PPS “rightsizing” boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.</li>
- <li>City of Portland school attendance areas.</li>
- <li>Walking speed: Federal Highway Administration, <i>Manual on Uniform Traffic Control Devices</i> (MUTCD), which times crosswalk signals for 3.5 feet per second.</li>
- <li>Biking speed: AASHTO, <i>Guide for the Development of Bicycle Facilities</i> (4th edition, 2012), as used in the <a href="https://iowadot.gov/design-manual/chapter-12-pedestrian-and-bicycle-facilities/12b-3-street-bicycle-facilities-sudas">Iowa DOT design manual</a>, which uses 8 mph to time signals for slower riders.</li>
- <li>Street and address data © OpenStreetMap contributors.</li></ul></footer>
+ <li><a href="https://pdxschools.maps.arcgis.com/apps/instant/lookup/index.html?appid=d9ede2c73e56499c8f4a382ff0883683">PPS Rightsizing School Finder</a> boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I added that change by hand.</li>
+ <li><a href="https://www.portlandmaps.com/od/rest/services/COP_OpenData_Boundary/MapServer/12">City of Portland school attendance areas</a>.</li>
+ <li>Walking speed: Federal Highway Administration, <a href="https://mutcd.fhwa.dot.gov/kno_11th_Edition.htm"><i>Manual on Uniform Traffic Control Devices</i></a> (MUTCD), 11th edition, Section 4I.06. It times crosswalk signals for 3.5 feet per second.</li>
+ <li>Biking speed: AASHTO, <i>Guide for the Development of Bicycle Facilities</i> (4th edition, 2012), as used in the <a href="https://iowadot.gov/design-manual/chapter-12-pedestrian-and-bicycle-facilities/12b-3-street-bicycle-facilities-sudas">Iowa DOT design manual</a>. It uses 8 mph to time signals for slower riders, including children.</li>
+ <li>For comparison: the <a href="https://www.oregon.gov/odot/Engineering/Documents_RoadwayEng/HDM-L.pdf">ODOT Bicycle and Pedestrian Design Guide</a> gives typical speeds of 2–3.5 mph for walking and 10–15 mph for biking. It does not give speeds for children.</li>
+ <li><a href="https://www.openstreetmap.org/copyright">Street and address data © OpenStreetMap contributors</a>.</li></ul></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
 const BANDS={walk:[5,10,15,20,25,30,45,60],bike:[3,6,9,12,15,20,30,45]};
@@ -191,7 +192,7 @@ let lastHash='';
 const WROTE=new Set();
 function writeHash(){const h=hashOf();if(h===lastHash)return;lastHash=h;WROTE.add(h);if(WROTE.size>200)WROTE.delete(WROTE.values().next().value);try{location.replace('#'+h)}catch(e){}}
 const KEY='schoolmap4';
-const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:20,bike:10},on:{elem:{},middle:{}}};
+const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:15,bike:15},on:{elem:{},middle:{}}};
 let LAST=null,BD,bndLayer,M,B,map,overlay,edgeLayer,pinLayer,baseLayer,home=null;const data={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,7 +279,9 @@ function schoolPopup(i){
  const SQ=0.386102,sqmi=km=>km<0.013?'—':(km*SQ).toFixed(1)+' sq mi',pct=v=>Math.round(v*100)+'%';
  const on=S.on[S.level][s.id],md=S.mode==='walk'?'walking':'biking';
  let h=`<div class="pop"><b style="font-size:15px">${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}`;
- if(s.note)h+=`<p class="hint" style="margin:4px 0 0">${esc(s.note)}</p>`;
+ const rc=ringsOf(s,S.level+'_current'),rp=ringsOf(s,S.level+'_proposed'),bchg=rc&&rp&&Math.abs(polyKm2(rc)-polyKm2(rp))>0.02*polyKm2(rc);
+ const nt=s.note||(t?'':bchg?'No changes in the plan except its attendance boundary.':'No changes to this school in the plan.');
+ if(nt)h+=`<p class="hint" style="margin:4px 0 0">${esc(nt)}</p>`;
  h+=`<table style="margin-top:6px">`;
  for(const[key,label]of [[S.level+'_current',`${lv} attendance area now`],[S.level+'_proposed','Under the 2028 plan']]){const rg=ringsOf(s,key);
   if(!rg){h+=`<tr><td>${label}</td><td class="n">none</td></tr>`;continue}
@@ -356,7 +359,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
-$('reset').onclick=()=>{map.closePopup();Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:20,bike:10}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
+$('reset').onclick=()=>{map.closePopup();Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:15,bike:15}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
  catch(e){m.textContent='Copy this link: '+url}};
