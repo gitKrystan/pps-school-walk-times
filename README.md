@@ -25,7 +25,7 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
-- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school (in the DLI view: only DLI programs the address can use — today, James John, Rigler, Scott and Sitton Spanish take only their own attendance area; under the plan, Spanish has one school per high school region), `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools in the neighborhood view, and `j` shows only Title I schools (other schools, and the places whose trip goes to them, are hidden). Older links with `e` open the DLI view.
+- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school (in the DLI view: only DLI programs the address can use — today, James John, Rigler, Scott and Sitton Spanish take only their own attendance area; under the plan, Spanish has one school per high school region), `p` hides places where almost no one lives (2020 Census), `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools in the neighborhood view, and `j` shows only Title I schools (other schools, and the places whose trip goes to them, are hidden). Older links with `e` open the DLI view.
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
@@ -67,6 +67,7 @@ Metro, the regional government, publishes the [Safe Routes to School Walkshed An
 | `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries plus the district border, and the address search index. |
 | `streets.json` | Smaller streets and paths, loaded only when someone zooms in close. |
 | `dli_{elem,middle}_{walk,bike}.txt` | Base64 of gzip: travel times from every grid cell to each DLI school (rows in the order of `dli` in `meta.json`), for the DLI view. Walks up to 75 minutes, bike rides up to 45. Loaded only when someone opens the DLI view. |
+| `people.txt` | Base64 bit array, one bit per grid cell: 1 if the cell is mostly in 2020 Census blocks with at least 0.2 homes per hectare (or 10 residents per hectare, for group housing). Used by "Hide places where no one lives". |
 | `assigned_extra.json` | Extra trip times for the "only show the trip to the assigned school" option. |
 | `arcgis/` | GeoJSON for desktop GIS: nearest-school areas, minute bands, schools and attendance boundaries. |
 | `scripts/` | The Python pipeline that built all of the above. |
@@ -109,6 +110,9 @@ The shares count OpenStreetMap street addresses, not students or homes. Figures 
 
 - [PPS superintendent's recommendation](https://www.pps.net/about/portland-public-schools-information/rightsize/recommendation-district-overview) to the school board, Nov. 13, 2026.
 - PPS regional summaries of the recommendation, Nov. 17, 2026.
+- [PPS Title IA schools](https://www.pps.net/departments/state-federal-programs/title-ia), 2025–26 list.
+- [PPS current DLI programs](https://www.pps.net/departments/dual-language/current-dli-programs) and feeder chart, Sept. 2025; [PPS DLI enrollment FAQ](https://docs.google.com/document/d/1ppR_vflRF_YInJU7cnwphj3sv_8H7cmsG9VN3xUFY7k/edit) (2026).
+- U.S. Census Bureau, 2020 Census block population and housing units, via [TIGERweb](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2020/MapServer/10).
 - [PPS Rightsizing School Finder](https://pdxschools.maps.arcgis.com/apps/instant/lookup/index.html?appid=d9ede2c73e56499c8f4a382ff0883683) boundary map. This map does not show Laurelhurst grades 6–8 moving to Mt. Tabor, so I had Claude update the boundaries to reflect that change.
 - [City of Portland school attendance areas](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Boundary/MapServer/12).
 - Walking speed: Federal Highway Administration, [*Manual on Uniform Traffic Control Devices*](https://mutcd.fhwa.dot.gov/kno_11th_Edition.htm) (MUTCD), 11th edition, Section 4I.06. It times crosswalk signals for 3.5 feet per second.
@@ -128,5 +132,6 @@ Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 
 6. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
 7. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
 8. `scripts/dli_times.py full_times.npz SITE_DIR` writes the `dli_*.txt` files from the full travel-time matrix that `analyze_city.py` saves, and adds the `dli` school order to `meta.json`.
+9. `scripts/people_mask.py 'BLOCKS_*.json' SITE_DIR` writes `people.txt` from 2020 Census block GeoJSON (TIGERweb `tigerWMS_Census2020` layer 10, fields `GEOID`, `POP100`, `HU100`, paged over the grid's bounding box).
 
 The scripts were run from a scratch directory, so input and output paths may need adjusting. School IDs in `school_codes.json` are permanent: never renumber them, because shared links depend on them.
