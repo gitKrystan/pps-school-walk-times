@@ -56,8 +56,8 @@ label.t{font-weight:600;font-size:14px;display:flex;justify-content:space-betwee
 .pop table{border-collapse:collapse;font-size:14px}.pop td{padding:2px 6px;vertical-align:top}.leaflet-interactive{cursor:pointer}.pop td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pop th{font-size:12px;color:var(--muted);text-align:right;font-weight:600;padding:0 6px}
 .lbl{background:none;border:0;box-shadow:none;font-weight:800;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
-.lbl::before{display:none}
-.far .lbl,.far2 .blbl{display:none}
+.lbl::before{display:none}.hotpin{filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
+.far .lbl,.far2 .blbl{display:none}.far .lbl.hot,.lbl.hot{display:block;font-size:14px;z-index:900}
 .blbl{background:none;border:0;box-shadow:none;font-weight:600;font-style:italic;font-size:12px;color:var(--bnd);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}.blbl::before{display:none}
 .tag{font-size:12px;font-weight:600;margin-left:6px;white-space:nowrap}
 .t-close{color:light-dark(#a3231b,#ff9a90)}.t-change{color:light-dark(#8a5300,#f0c070)}.t-lottery{color:var(--muted)}
@@ -208,7 +208,22 @@ function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringify({bnd:S.bnd,level:S.level,mode:S.mode,view:S.view,edges:S.edges,lim:S.lim,on:S.on,home}))}catch(e){}}
 function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 const schools=()=>M.levels[S.level].schools;
-function col(i){const h=(i*137.508)%360;return `hsl(${h} 62% 46%)`}
+// nearest-school colors: a fixed palette, assigned so schools whose areas touch never share a color
+// (and schools two areas apart avoid sharing one when possible). Recomputed when the set of open schools changes.
+const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#9a6324','#fabed4'];
+let CMAP=[],CKEY='';
+function col(i){return PAL[CMAP[i]>=0?CMAP[i]:i%PAL.length]}
+function recolor(near){const g=M.grid,n=schools().length,adj=Array.from({length:n},()=>new Set());
+ for(let r=0;r<g.nr;r++)for(let q=0;q<g.nc;q++){const i=r*g.nc+q,a=near[i];if(a<0)continue;
+  for(const j of [q+1<g.nc?i+1:-1,r+1<g.nr?i+g.nc:-1]){if(j<0)continue;const b=near[j];if(b>=0&&b!==a){adj[a].add(b);adj[b].add(a)}}}
+ const cm=new Array(n).fill(-1),used=new Array(PAL.length).fill(0),order=[...Array(n).keys()].filter(v=>adj[v].size).sort((a,b)=>adj[b].size-adj[a].size);
+ for(const v of order){const bad=new Set(),two=new Array(PAL.length).fill(0);
+  for(const u of adj[v]){if(cm[u]>=0)bad.add(cm[u]);for(const w of adj[u])if(w!==v&&cm[w]>=0)two[cm[w]]++}
+  let pick=-1,sc=1e9;for(let c=0;c<PAL.length;c++){const x=(bad.has(c)?1e6:0)+two[c]*10+used[c];if(x<sc){sc=x;pick=c}}
+  cm[v]=pick;used[pick]++}
+ CMAP=cm}
+// school dots are one color, except in nearest-school coloring where they key the areas
+function dot(i){return S.view==='near'?col(i):css('--ink')}
 function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix of schools. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
 function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
 
@@ -220,9 +235,11 @@ function quietOpen(l){const pp=l.getPopup(),ap=pp.options.autoPan;pp.options.aut
 function render(){queueMicrotask(livePopups);
  const g=M.grid,N=g.nr*g.nc,c=document.createElement('canvas');c.width=g.nc;c.height=g.nr;
  const ctx=c.getContext('2d'),img=ctx.createImageData(g.nc,g.nr),lim=S.lim[S.mode]*2;
- const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
  const near=new Int16Array(N).fill(-1),mins=new Uint8Array(N).fill(255);LAST={near,mins};
- for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k<0)continue;near[idx]=k;mins[idx]=m;if(m>lim)continue;
+ for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k>=0){near[idx]=k;mins[idx]=m}}
+ const ck=S.level+S.mode+JSON.stringify(S.on[S.level]),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
+ const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
+ for(let idx=0;idx<N;idx++){const k=near[idx],m=mins[idx];if(k<0||m>lim)continue;
   const r=Math.floor(idx/g.nc),q=idx%g.nc,o=((g.nr-1-r)*g.nc+q)*4;let cl,a;
   if(S.view==='heat'){let b=bands.findIndex(x=>m/2<=x);if(b<0)b=bands.length-1;cl=ramp[b];a=200}
   else{cl=scol[k];a=Math.round(235-150*(m/Math.max(lim,1)))}
@@ -231,6 +248,7 @@ function render(){queueMicrotask(livePopups);
  const bounds=[[g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]];
  if(overlay)overlay.setUrl(c.toDataURL());else overlay=L.imageOverlay(c.toDataURL(),bounds,{pane:'heat',opacity:.78}).addTo(map);
  edges(near);drawBnd();legend();persist();
+ if(recol&&S.view==='near'){list();pins()}
 }
 function edges(near){
  edgeLayer.clearLayers();if(!S.edges)return;
@@ -261,7 +279,7 @@ function legend(){
 function list(){
  const on=S.on[S.level],ss=schools(),T=TAGS[S.level];
  const rows=ss.map((s,i)=>[s,i]).sort((a,b)=>RGO.indexOf(a[0].region)-RGO.indexOf(b[0].region)||a[0].name.localeCompare(b[0].name));
- let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<p class="rg">${esc(RGN[rg=s.region])}</p>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${col(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
+ let rg=null;$('list').innerHTML=rows.map(([s,i])=>{const hd=s.region!==rg?`<p class="rg">${esc(RGN[rg=s.region])}</p>`:'';const t=T[s.id];const r=`<div class="sch"><input type="checkbox" id="c-${s.id}" data-id="${s.id}" ${on[s.id]?'checked':''}><i style="background:${dot(i)}"></i><label for="c-${s.id}"><b>${esc(s.name)}</b>${t?`<span class="tag t-${t[1]}">${esc(t[0])}</span>`:''}${(n=>n?`<small>${esc(n)}</small>`:'')(t?s.note.replace(/^Closes 20\d\d\s*→\s*/,'Students go to ').replace(/^6-8 program closes 20\d\d\s*→\s*/,'Grades 6–8 go to ').replace(/^(Closes 20\d\d|Talented-and-gifted program; by application)$/,'').replace(/^(Focus option|Arts focus option|Japanese immersion); lottery$/,'$1'):s.note)}</label><button data-solo="${s.id}" aria-label="Show only ${esc(s.name)}">only this</button></div>`;return hd+r}).join('');
 }
 function popup(ll){
  const g=M.grid,r=Math.floor((ll.lat-g.lat0)/g.dlat),q=Math.floor((ll.lng-g.lon0)/g.dlon);
@@ -273,7 +291,7 @@ function popup(ll){
  const ids=new Set();for(const d of [w,b])for(let j=0;j<d.k;j++){const s=d.o[idx*d.k+j];if(s!==255&&on[schools()[s].id])ids.add(s)}
  const rows=[...ids].map(s=>({s,w:tm(w,s),b:tm(b,s)})).sort((a,c)=>a.w-c.w||a.b-c.b).slice(0,6);
  if(!rows.length)return `<div class="pop">No open school is near enough, or there is no street here.${asg}</div>`;
- return `<div class="pop"><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col(x.s)}"></i> ${esc(schools()[x.s].name)}</td><td class="n">${f(x.w)}</td><td class="n">${f(x.b)}</td></tr>`).join('')}</table>${asg}</div>`;
+ return `<div class="pop"><table><tr><th></th><th>Walk</th><th>Bike</th></tr>${rows.map(x=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot(x.s)}"></i> ${esc(schools()[x.s].name)}</td><td class="n">${f(x.w)}</td><td class="n">${f(x.b)}</td></tr>`).join('')}</table>${asg}</div>`;
 }
 function polyKm2(rings){let a=0;for(const r of rings){let s=0;const k=111.32*Math.cos(45.53*Math.PI/180);for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]*k)*(r[i][1]*111.32)-(r[i][0]*k)*(r[j][1]*111.32);a+=Math.abs(s)/2}return a}
 function ringsOf(s,key){const base=s.name.replace(/\s*\(.*\)$/,'').replace(/\s+K-8$/,'');const f=BD[key].find(([n])=>n===base||n.split('/')[0]===base);return f?f[1]:null}
@@ -323,7 +341,7 @@ function basemap(){
 function pins(){
  let keep=null;pinLayer.eachLayer(l=>{if(l.isPopupOpen()&&l._sid)keep=l._sid});
  pinLayer.clearLayers();const on=S.on[S.level];
- schools().forEach((s,i)=>{if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:'#fff',weight:2,fillColor:col(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[7,0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
+ schools().forEach((s,i)=>{if(!on[s.id]){if(keep===s.id){const g=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:css('--muted'),weight:2,dashArray:'2 2',fill:false,bubblingMouseEvents:false}).addTo(pinLayer).bindPopup(()=>closedPopup(i),{maxWidth:320});g._sid=s.id;g.on('popupclose',()=>setTimeout(()=>{if(!g.isPopupOpen())pinLayer.removeLayer(g)},0));quietOpen(g)}return}const mk=L.circleMarker([s.lat,s.lon],{pane:'pins',radius:7,color:'#fff',weight:2,fillColor:dot(i),fillOpacity:1,bubblingMouseEvents:false}).addTo(pinLayer).bindTooltip(s.name,{permanent:true,direction:'right',offset:[7,0],className:'lbl'}).bindPopup(()=>schoolPopup(i),{maxWidth:320});mk._sid=s.id;mk.on('mouseover',()=>mk.openPopup());if(keep===s.id)quietOpen(mk)});
 }
 function refresh(){pins();render()}
 function fitDistrict(){let a=180,b=-180,lo=90,hi=-90;for(const lv of ['elem','middle'])for(const s of M.levels[lv].schools){a=Math.min(a,s.lon);b=Math.max(b,s.lon);lo=Math.min(lo,s.lat);hi=Math.max(hi,s.lat)}
@@ -345,7 +363,7 @@ async function start(){
  if(!HASHOK&&saved){for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===lastHash||WROTE.has(h))return;if(readHash(location.hash)){setBtn();list();refresh();restore(true)}});
  map=L.map('map',{preferCanvas:true,minZoom:10,maxZoom:18,zoomSnap:.05,zoomDelta:1}).setView([45.525,-122.665],12);
- [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
+ [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650],['pinhot',660]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
  map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
  let popWas=false;map.on('preclick',()=>{popWas=!!map.getContainer().querySelector('.leaflet-popup')});
  map.attributionControl.addAttribution('© OpenStreetMap contributors');
@@ -360,7 +378,7 @@ async function start(){
  new MutationObserver(rebase).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  st.remove();
 }
-const set=(k,v)=>()=>{S[k]=v;setBtn();if(k==='level'){list();refresh()}else render()};
+const set=(k,v)=>()=>{S[k]=v;setBtn();if(k==='level'||k==='view'){list();refresh()}else render()};
 $('l-elem').onclick=set('level','elem');$('l-middle').onclick=set('level','middle');
 $('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
 $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
@@ -369,6 +387,15 @@ $('edges').onchange=e=>{S.edges=e.target.checked;render()};
 const snapLim=v=>{const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return v};
 let limKey=false;$('lim').addEventListener('keydown',()=>{limKey=true});$('lim').addEventListener('keyup',()=>{limKey=false});$('lim').addEventListener('blur',()=>{limKey=false});
 $('lim').oninput=e=>{const v=limKey?+e.target.value:snapLim(+e.target.value);e.target.value=v;if(v!==S.lim[S.mode]){S.lim[S.mode]=v;render()}};
+// hovering or focusing a school in the list emphasizes its dot on the map
+let hot=null,hotTip=null,hotR=null;const hiPin=id=>{if(hot){map.removeLayer(hot);hot=null}if(hotTip){hotTip.classList.remove('hot');hotTip=null}if(!id)return;
+ hotR=hotR||L.svg({pane:'pinhot'});pinLayer.eachLayer(m=>{if(m._sid===id&&m.setRadius&&m.options.fill!==false){
+  hot=L.circleMarker(m.getLatLng(),{renderer:hotR,radius:10,color:'#fff',weight:4,fillColor:m.options.fillColor,fillOpacity:1,interactive:false,className:'hotpin'}).addTo(map);
+  hotTip=m.getTooltip()?.getElement()||null;hotTip?.classList.add('hot')}})};
+$('list').addEventListener('mouseover',e=>{const r=e.target.closest('.sch');hiPin(r?r.querySelector('input').dataset.id:null)});
+$('list').addEventListener('mouseleave',()=>hiPin(null));
+$('list').addEventListener('focusin',e=>{const r=e.target.closest('.sch');if(r)hiPin(r.querySelector('input').dataset.id)});
+$('list').addEventListener('focusout',()=>hiPin(null));
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on[S.level][id]=e.target.checked;refresh()}});
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
