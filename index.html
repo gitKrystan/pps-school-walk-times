@@ -199,7 +199,7 @@ let lastHash='';
 const WROTE=new Set();
 function writeHash(){const h=hashOf();if(h===lastHash)return;lastHash=h;WROTE.add(h);if(WROTE.size>200)WROTE.delete(WROTE.values().next().value);try{location.replace('#'+h)}catch(e){}}
 const KEY='schoolmap4';
-const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:15,bike:15},on:{elem:{},middle:{}}};
+const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:20,bike:20},on:{elem:{},middle:{}}};
 let LAST=null,BD,bndLayer,M,B,map,overlay,edgeLayer,pinLayer,baseLayer,home=null;const data={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -409,7 +409,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
-$('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:15,bike:15}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
+$('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
  catch(e){m.textContent='Copy this link: '+url}};

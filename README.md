@@ -12,21 +12,21 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 | View | Link |
 | --- | --- |
-| K–5, walking, schools open today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-15-15-today) |
-| K–5, walking, fall 2027 closures | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-15-15-p27) |
-| K–5, walking, full plan (fall 2028) | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-15-15-p28) |
-| K–5 nearest school today, with current attendance boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnc1-15-15-today) |
-| K–5 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnp1-15-15-p28) |
+| K–5, walking, schools open today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-20-today) |
+| K–5, walking, fall 2027 closures | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-20-p27) |
+| K–5, walking, full plan (fall 2028) | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-20-p28) |
+| K–5 nearest school today, with current attendance boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnc1-20-20-today) |
+| K–5 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwnp1-20-20-p28) |
 | K–5 within a 10-minute walk under the full plan | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-10-10-p28) |
-| 6–8, biking, today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-15-15-today) |
-| 6–8, biking, full plan | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-15-15-p28) |
-| 6–8 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbnp1-15-15-p28) |
-| Custom: full plan but Buckman stays open, zoomed in on inner Southeast | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-15-15-p28-t0c-v-14-6po-hwg) |
+| 6–8, biking, today | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-20-20-today) |
+| 6–8, biking, full plan | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbhn1-20-20-p28) |
+| 6–8 nearest school under the full plan, with proposed boundaries | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-mbnp1-20-20-p28) |
+| Custom: full plan but Buckman stays open, zoomed in on inner Southeast | [open](https://claude.ai/artifact/7EfHszGdFBkpy8KfncSqzq#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg) |
 
-How the link reads, using `#v2-kwhn1-15-15-p28-t0c-v-14-6po-hwg`:
+How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
 - `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes.
-- `15-15`: how many minutes to shade for walking, then biking.
+- `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
 - `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the whole district to the screen width.
