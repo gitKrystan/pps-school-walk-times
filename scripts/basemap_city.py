@@ -1,6 +1,9 @@
 import json, osmnx as ox, geopandas as gpd
 def rnd(c): return [[round(x,5),round(y,5)] for x,y in c]
-G=ox.load_graphml('bike.graphml'); E=ox.graph_to_gdfs(G,nodes=False)
+import networkx as nx
+G=ox.load_graphml('bike.graphml')
+for x in ('nw','nw2'): G=nx.compose(G,ox.load_graphml(f'bike_{x}.graphml'))
+E=ox.graph_to_gdfs(G,nodes=False)
 cls={'primary':3,'trunk':3,'secondary':2,'tertiary':1}
 roads=[]; seen=set()
 for (u,v,k),r in E.iterrows():

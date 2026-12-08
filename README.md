@@ -61,7 +61,9 @@ PPS has not shared this information, so community members made their own analyse
 | `index.html` | The whole map page (Leaflet, no build step). Open it through any static web server. |
 | `meta.json` | Grid definition and school list with permanent link codes. |
 | `{elem,middle}_{walk,bike}.txt` | Base64 travel times: for each 100 m grid cell, the nearest few schools and minutes (half-minute steps). |
-| `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries, and the address search index. |
+| `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries plus the district border, and the address search index. |
+| `streets.json` | Smaller streets and paths, loaded only when someone zooms in close. |
+| `assigned_extra.json` | Extra trip times for the "only show the trip to the assigned school" option. |
 | `arcgis/` | GeoJSON for desktop GIS: nearest-school areas, minute bands, schools and attendance boundaries. |
 | `scripts/` | The Python pipeline that built all of the above. |
 
@@ -75,7 +77,7 @@ Then open <http://localhost:8000>.
 
 ## Assumptions for this analysis
 
-- The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx).
+- The map divides the district into squares about 100 m (330 feet) wide. For each square, the scripts find the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges (with OSMnx). Each trip starts with a straight walk from the middle of the square to a street or path less than 160 m (530 feet) away, using the fastest of the four closest such points that do not cross a barrier. If no street or path is that close, the square is not shaded.
 - Walking speed is assumed to be 2.4 mph (3.5 feet per second). This is the speed that the federal traffic signal manual (MUTCD) uses to time crosswalks. Biking speed is assumed to be 8 mph on all streets and paths. Bike design guidance based on the AASHTO Bike Guide uses this speed to time signals for slower riders, including children. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.
 - Crossing a busy street is assumed to add time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
 - Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of any freeway, rail line or shoreline.
@@ -98,10 +100,12 @@ Then open <http://localhost:8000>.
 
 Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 2.
 
-1. `scripts/download.py` fetches the walk and bike networks, water and parks. `scripts/get_rail.py` fetches rail lines, which are barriers like freeways.
+1. `scripts/download.py` fetches the walk and bike networks, water and parks. `scripts/download_nw_hills.py` and `scripts/download_nw_hills_features.py` add the far northwest hills (Skyline's attendance area). `scripts/get_rail.py` fetches rail lines, which are barriers like freeways.
 2. `scripts/basemap_city.py` builds the basemap, including freeway and ramp lines used as barriers.
-3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times.
-4. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
-5. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
+3. `scripts/analyze_city.py OUT_DIR` runs the routing and writes the per-cell travel times. Long road segments get extra points about every 100 m, so homes along rural roads can connect to them.
+4. `scripts/asg_extra.py SITE_DIR OUT_DIR` writes `assigned_extra.json`: trips to the assigned school for squares where that school is not among the nearest schools stored.
+5. `scripts/minor_streets.py streets.json` writes the smaller streets and paths shown when zoomed in.
+6. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
+7. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
 
 The scripts were run from a scratch directory, so input and output paths may need adjusting. School IDs in `school_codes.json` are permanent: never renumber them, because shared links depend on them.

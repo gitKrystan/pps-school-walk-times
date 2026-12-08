@@ -120,7 +120,7 @@ a{color:var(--acc)}
 </div>
 <section class="band"><div class="notes">
  <div><h2>Assumptions for this analysis</h2>
- <p>The map divides the district into squares about 330 feet wide. For each square, I found the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges. The color of a square shows the time to the nearest open school.</p>
+ <p>The map divides the district into squares about 330 feet wide. For each square, I found the shortest route to each nearby school on OpenStreetMap streets, sidewalks, paths and bridges. Each trip starts with a straight walk from the middle of the square to a street or path less than 530 feet away. If no street or path is that close, the square is not shaded. The color of a square shows the time to the nearest open school.</p>
  <p>Walking speed is assumed to be 2.4 mph (3.5 feet per second). This is the speed that the federal traffic signal manual (MUTCD) uses to time crosswalks. Biking speed is assumed to be 8 mph on all streets and paths. Bike design guidance based on the AASHTO Bike Guide uses this speed to time signals for slower riders, including children. On busy streets without a bike lane, students are assumed to walk their bikes on the sidewalk at walking speed.</p>
  <p>Freeways and their ramps are like walls. You can cross them only on a bridge or in an underpass. Rail lines and rivers are treated the same way: you can cross them only where a street or path crosses them.</p>
  <p>People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. Because of this, the lines between schools can move when you change from walking to biking. The map does not include bike lanes that go against one-way traffic.</p>
@@ -180,15 +180,16 @@ function unbits(lv,h){const ss=M.levels[lv].schools;ss.forEach((s,i)=>{const v=p
 function diffs(base){const d=[];for(const lv of ['elem','middle']){const p=preset(base,lv);M.levels[lv].schools.forEach(s=>{if(!!S.on[lv][s.id]!==p[s.id])d.push(s.code.toString(36).padStart(2,'0'))})}return d}
 function hashOf(){let base='today',best=null;for(const n of ['today','p27','p28']){const d=diffs(n);if(!best||d.length<best.length){best=d;base=n}}
  return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0)+(S.asg?'a':''),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+viewHash()+homeHash()}
-const enc=(v,o)=>Math.max(0,Math.round((v-o)*1e5)).toString(36);
+// positions in links: base-36 1e-5 degree offsets; 'n' marks a negative offset (west of the old grid edge)
+const enc=(v,o)=>{const n=Math.round((v-o)*1e5);return (n<0?'n':'')+Math.abs(n).toString(36)},dec=x=>x&&x[0]==='n'?-parseInt(x.slice(1),36):parseInt(x,36);
 function viewHash(){if(!map||!map.getCenter)return '';const c=map.getCenter(),z=map.getZoom();return '-v-'+(Number.isInteger(z)?z:'q'+Math.round(z*100))+'-'+enc(c.lat,45.43)+'-'+enc(c.lng,-122.88)}
 let PVIEW=null,HASHOK=false;
-function homeHash(){if(!home)return '';const a=Math.round((home.lat-45.43)*1e5),o=Math.round((home.lng+122.88)*1e5);if(a<0||o<0)return '';
- const w=(home.label||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return '-a-'+a.toString(36)+'-'+o.toString(36)+(w?'-'+w:'')}
+function homeHash(){if(!home)return '';
+ const w=(home.label||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return '-a-'+enc(home.lat,45.43)+'-'+enc(home.lng,-122.88)+(w?'-'+w:'')}
 let PEND=null;
 function readHash(h){let p=h.replace(/^#/,'').split('-');const ai=p.indexOf('a');PEND=null;
- if(ai>4){const la=parseInt(p[ai+1],36),lo=parseInt(p[ai+2],36);if(la>=0&&lo>=0)PEND={lat:45.43+la/1e5,lng:-122.88+lo/1e5,label:p.slice(ai+3).join(' ')};p=p.slice(0,ai)}
- const vi=p.indexOf('v');PVIEW=null;if(vi>4){const z=/^q\d+$/.test(p[vi+1]||'')?+p[vi+1].slice(1)/100:+p[vi+1],la=parseInt(p[vi+2],36),lo=parseInt(p[vi+3],36);if(z>=10&&z<=18&&la>=0&&lo>=0)PVIEW={z,lat:45.43+la/1e5,lng:-122.88+lo/1e5};p=p.slice(0,vi)}if(!['v1','v2'].includes(p[0])||p.length<5)return false;const f=p[1];
+ if(ai>4){const la=dec(p[ai+1]),lo=dec(p[ai+2]);if(isFinite(la)&&isFinite(lo))PEND={lat:45.43+la/1e5,lng:-122.88+lo/1e5,label:p.slice(ai+3).join(' ')};p=p.slice(0,ai)}
+ const vi=p.indexOf('v');PVIEW=null;if(vi>4){const z=/^q\d+$/.test(p[vi+1]||'')?+p[vi+1].slice(1)/100:+p[vi+1],la=dec(p[vi+2]),lo=dec(p[vi+3]);if(z>=9&&z<=18&&isFinite(la)&&isFinite(lo))PVIEW={z,lat:45.43+la/1e5,lng:-122.88+lo/1e5};p=p.slice(0,vi)}if(!['v1','v2'].includes(p[0])||p.length<5)return false;const f=p[1];
  S.level=f[0]==='m'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';S.asg=f[5]==='a';
  S.lim.walk=Math.min(60,Math.max(2,+p[2]||20));S.lim.bike=Math.min(45,Math.max(2,+p[3]||10));
  if(p[0]==='v2'){if(!['today','p27','p28'].includes(p[4]))return false;applyPreset(p[4]);
