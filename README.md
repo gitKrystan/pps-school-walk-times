@@ -29,7 +29,7 @@ How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
-- `dl-1S`: optional. `1` opens the DLI view (`0` keeps the neighborhood view), then the language: `S` Spanish, `M` Mandarin, `J` Japanese, `R` Russian, `V` Vietnamese. A following `t…` lists DLI programs switched on or off from the scenario, three characters each: `e` or `m` for the grade level, then the school code.
+- `dl-1S`: optional. `1` opens the DLI view (`0` keeps the neighborhood view), then one or more languages: `S` Spanish, `M` Mandarin, `J` Japanese, `R` Russian, `V` Vietnamese (`SMJRV` is all). A following `t…` lists DLI programs switched on or off from the scenario, three characters each: `e` or `m` for the grade level, then the school code.
 - `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the regions with changes in the full plan. A leading `n` on either number means it is negative (west of or south of the reference point).
 - `a-…`: optional. A pinned address, added when you search or click the map.
 
