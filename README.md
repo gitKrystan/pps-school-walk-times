@@ -79,7 +79,7 @@ Then open <http://localhost:8000>.
 - Walking speed is assumed to be 2.8 mph. Biking speed is assumed to be 8.7 mph on quiet streets, 8 mph on paths, 7.5 mph on busy streets with a bike lane, and 5.6 mph on busy streets without a bike lane.
 - Crossing a busy street is assumed to add time. The time depends on the size of the street and on whether a signal or crosswalk is on the map within 30 m (100 feet). The page has the full table.
 - Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of a freeway.
-- People who walk can use stairs and can go both ways on a one-way street. People on bikes cannot. The map does not include bike lanes that go against one-way traffic.
+- People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
 - Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school.
 - Changes to dual language immersion (DLI) programs are not on the map yet. I may add them soon.
 
