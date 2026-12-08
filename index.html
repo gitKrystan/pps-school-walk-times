@@ -388,7 +388,11 @@ async function start(){
  HASHOK=readHash(location.hash);
  if(!HASHOK&&saved){for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===lastHash||WROTE.has(h))return;if(readHash(location.hash)){setBtn();list();refresh();restore(true)}});
+ // zooming keeps the selected place where it is on screen: an open school or address popup, else the address pin if it is in view
+ const anchor=()=>{const p=map._popup;if(p&&map.hasLayer(p))return p.getLatLng();if(home&&map.getBounds().contains([home.lat,home.lng]))return L.latLng(home.lat,home.lng);return null};
+ const PZ=L.Map.ScrollWheelZoom.prototype._performZoom;L.Map.ScrollWheelZoom.prototype._performZoom=function(){const a=anchor();if(a)this._lastMousePos=this._map.latLngToContainerPoint(a);return PZ.call(this)};
  map=L.map('map',{preferCanvas:true,minZoom:10,maxZoom:18,zoomSnap:.05,zoomDelta:1}).setView([45.525,-122.665],12);
+ for(const[f,sg]of [['zoomIn',1],['zoomOut',-1]]){const orig=map[f].bind(map);map[f]=(d,o)=>{const a=anchor();return a?map.setZoomAround(a,map.getZoom()+sg*(d||map.options.zoomDelta),o):orig(d,o)}}
  [['base',250],['heat',300],['minor',390],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650],['pinhot',660]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
  map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
  let popWas=false;map.on('preclick',()=>{popWas=!!map.getContainer().querySelector('.leaflet-popup')});
