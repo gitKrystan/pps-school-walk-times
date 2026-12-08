@@ -106,12 +106,13 @@ a{color:var(--acc)}
  <div style="position:relative"><div id="map"></div><div id="load">Loading map data…</div></div>
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
-  <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share">Copy link</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
+  <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share" title="Copies a link that opens the map just as you see it now: the schools, map settings, zoom and any address you entered">Copy link to this view</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
   <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="1"></div><div id="ticks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
   <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
+  <div><label class="chk" id="asgl"><input type="checkbox" id="asg"> Only show the trip to the assigned school</label><p class="hint" id="asgh" style="margin:2px 0 0 26px"></p></div>
   </div></details>
   <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Schools are in groups by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
@@ -178,7 +179,7 @@ function bits(lv){const ss=M.levels[lv].schools;let h='';for(let i=0;i<ss.length
 function unbits(lv,h){const ss=M.levels[lv].schools;ss.forEach((s,i)=>{const v=parseInt(h[i>>2]||'0',16);S.on[lv][s.id]=!!(v&(1<<(i&3)))&&!HIDE[s.id]})}
 function diffs(base){const d=[];for(const lv of ['elem','middle']){const p=preset(base,lv);M.levels[lv].schools.forEach(s=>{if(!!S.on[lv][s.id]!==p[s.id])d.push(s.code.toString(36).padStart(2,'0'))})}return d}
 function hashOf(){let base='today',best=null;for(const n of ['today','p27','p28']){const d=diffs(n);if(!best||d.length<best.length){best=d;base=n}}
- return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+viewHash()+homeHash()}
+ return ['v2',(S.level==='elem'?'k':'m')+S.mode[0]+(S.view==='heat'?'h':'n')+S.bnd[0]+(S.edges?1:0)+(S.asg?'a':''),S.lim.walk,S.lim.bike,base+(best.length?'-t'+best.join(''):'')].join('-')+viewHash()+homeHash()}
 const enc=(v,o)=>Math.max(0,Math.round((v-o)*1e5)).toString(36);
 function viewHash(){if(!map||!map.getCenter)return '';const c=map.getCenter(),z=map.getZoom();return '-v-'+(Number.isInteger(z)?z:'q'+Math.round(z*100))+'-'+enc(c.lat,45.43)+'-'+enc(c.lng,-122.88)}
 let PVIEW=null,HASHOK=false;
@@ -188,7 +189,7 @@ let PEND=null;
 function readHash(h){let p=h.replace(/^#/,'').split('-');const ai=p.indexOf('a');PEND=null;
  if(ai>4){const la=parseInt(p[ai+1],36),lo=parseInt(p[ai+2],36);if(la>=0&&lo>=0)PEND={lat:45.43+la/1e5,lng:-122.88+lo/1e5,label:p.slice(ai+3).join(' ')};p=p.slice(0,ai)}
  const vi=p.indexOf('v');PVIEW=null;if(vi>4){const z=/^q\d+$/.test(p[vi+1]||'')?+p[vi+1].slice(1)/100:+p[vi+1],la=parseInt(p[vi+2],36),lo=parseInt(p[vi+3],36);if(z>=10&&z<=18&&la>=0&&lo>=0)PVIEW={z,lat:45.43+la/1e5,lng:-122.88+lo/1e5};p=p.slice(0,vi)}if(!['v1','v2'].includes(p[0])||p.length<5)return false;const f=p[1];
- S.level=f[0]==='m'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';
+ S.level=f[0]==='m'?'middle':'elem';S.mode=f[1]==='b'?'bike':'walk';S.view=f[2]==='n'?'near':'heat';S.bnd={n:'none',c:'current',p:'proposed'}[f[3]]||'none';S.edges=f[4]!=='0';S.asg=f[5]==='a';
  S.lim.walk=Math.min(60,Math.max(2,+p[2]||20));S.lim.bike=Math.min(45,Math.max(2,+p[3]||10));
  if(p[0]==='v2'){if(!['today','p27','p28'].includes(p[4]))return false;applyPreset(p[4]);
   const t=(p[5]||'').startsWith('t')?p[5].slice(1):'';for(let i=0;i+1<t.length;i+=2){const c=parseInt(t.slice(i,i+2),36);
@@ -199,12 +200,12 @@ let lastHash='';
 const WROTE=new Set();
 function writeHash(){const h=hashOf();if(h===lastHash)return;lastHash=h;WROTE.add(h);if(WROTE.size>200)WROTE.delete(WROTE.values().next().value);try{location.replace('#'+h)}catch(e){}}
 const KEY='schoolmap4';
-const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,lim:{walk:20,bike:20},on:{elem:{},middle:{}}};
+const S={bnd:'none',level:'elem',mode:'walk',view:'heat',edges:true,asg:false,lim:{walk:20,bike:20},on:{elem:{},middle:{}}};
 let LAST=null,BD,bndLayer,M,B,map,overlay,edgeLayer,pinLayer,baseLayer,home=null;const data={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
-function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringify({bnd:S.bnd,level:S.level,mode:S.mode,view:S.view,edges:S.edges,lim:S.lim,on:S.on,home}))}catch(e){}}
+function persist(){writeHash();scen();try{localStorage.setItem(KEY,JSON.stringify({bnd:S.bnd,level:S.level,mode:S.mode,view:S.view,edges:S.edges,asg:S.asg,lim:S.lim,on:S.on,home}))}catch(e){}}
 function css(v){const p=document.createElement('i');p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
 const schools=()=>M.levels[S.level].schools;
 const PR=()=>{const z=map?map.getZoom():12;return z>=15?8:z>=14?7:z>=13?6:z>=12?5:z>=11?4:3},PW=()=>PR()>=5?2:1.5;
@@ -227,7 +228,20 @@ function dot(i){return S.view==='near'?col(i):css('--ink')}
 function scen(){const w=which();for(const n of ['today','p27','p28'])$('sc-'+n).setAttribute('aria-pressed',w===n);const sn=$('scnote');if(!sn.children.length)sn.innerHTML=[...Object.entries(SCN),['custom','Your own mix of schools. Copy the link to share it.']].map(([k,t])=>`<span data-k="${k}">${esc(t)}</span>`).join('');for(const el of sn.children)el.style.visibility=el.dataset.k===(w||'custom')?'visible':'hidden'}
 function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3)}
 
+const ASGON=()=>S.asg&&S.bnd!=='none';const ASGC={},EXM={};let EXR={};
+function exMap(){const k=S.level+'_'+S.mode+'_'+S.bnd;if(EXM[k])return EXM[k];const a=EXR[k]||[],mp=new Map();for(let i=0;i+1<a.length;i+=2)mp.set(a[i],a[i+1]);return EXM[k]=mp}
+function bname(s){return s.name.replace(/\s*\(.*\)$/,'').replace(/\s+K-8$/,'')}
+function asgGrid(){const key=S.level+'_'+S.bnd;if(ASGC[key])return ASGC[key];
+ const g=M.grid,A=new Int16Array(g.nr*g.nc).fill(-1),ss=schools();
+ for(const[n,rings]of BD[key]){const si=ss.findIndex(s=>{const b=bname(s);return n===b||n.split('/')[0]===b});if(si<0)continue;
+  let y0=90,y1=-90;rings.forEach(rr=>rr.forEach(([x,y])=>{y0=Math.min(y0,y);y1=Math.max(y1,y)}));
+  const r0=Math.max(0,Math.floor((y0-g.lat0)/g.dlat)),r1=Math.min(g.nr-1,Math.ceil((y1-g.lat0)/g.dlat));
+  for(let r=r0;r<=r1;r++){const y=g.lat0+(r+.5)*g.dlat,xs=[];
+   for(const rr of rings)for(let i=0,j=rr.length-1;i<rr.length;j=i++){const[xi,yi]=rr[i],[xj,yj]=rr[j];if((yi>y)!==(yj>y))xs.push(xi+(y-yi)*(xj-xi)/(yj-yi))}
+   xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const q0=Math.max(0,Math.ceil((xs[k]-g.lon0)/g.dlon-.5)),q1=Math.min(g.nc-1,Math.floor((xs[k+1]-g.lon0)/g.dlon-.5));for(let q=q0;q<=q1;q++)A[r*g.nc+q]=si}}}
+ return ASGC[key]=A}
 function best(idx){const d=data[S.level+'_'+S.mode],K=d.k,on=S.on[S.level];let m=255,k=-1;
+ if(ASGON()){const a=asgGrid()[idx];if(a<0||!on[schools()[a].id])return[255,-1];for(let j=0;j<K;j++)if(d.o[idx*K+j]===a)return[d.t[idx*K+j],a];const v=exMap().get(idx);return v==null?[255,-1]:[v,a]}
  for(let j=0;j<K;j++){const s=d.o[idx*K+j];if(s===255)continue;const t=d.t[idx*K+j];if(t<m&&on[schools()[s].id]){m=t;k=s}}return [m,k]}
 
 function livePopups(){const ls=[...(pinLayer?pinLayer.getLayers():[]),home&&home.m].filter(Boolean);for(const l of ls)if(l.isPopupOpen&&l.isPopupOpen()){const pp=l.getPopup(),ap=pp.options.autoPan;pp.options.autoPan=false;pp.update();pp.options.autoPan=ap}}
@@ -237,7 +251,7 @@ function render(){queueMicrotask(livePopups);
  const ctx=c.getContext('2d'),img=ctx.createImageData(g.nc,g.nr),lim=S.lim[S.mode]*2;
  const near=new Int16Array(N).fill(-1),mins=new Uint8Array(N).fill(255);LAST={near,mins};
  for(let idx=0;idx<N;idx++){const [m,k]=best(idx);if(k>=0){near[idx]=k;mins[idx]=m}}
- const ck=S.level+S.mode+JSON.stringify(S.on[S.level]),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
+ const ck=S.level+S.mode+JSON.stringify(S.on[S.level])+(ASGON()?S.bnd:''),recol=ck!==CKEY;if(recol){CKEY=ck;recolor(near)}
  const ramp=RAMP.map(rgb),bands=BANDS[S.mode],scol=schools().map((s,i)=>rgb(col(i)));
  for(let idx=0;idx<N;idx++){const k=near[idx],m=mins[idx];if(k<0||m>lim)continue;
   const r=Math.floor(idx/g.nc),q=idx%g.nc,o=((g.nr-1-r)*g.nc+q)*4;let cl,a;
@@ -273,7 +287,7 @@ function legend(){
  $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
  $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
  $('ticks').innerHTML=bands.map(b=>`<span style="left:${at(b)}%">${b}</span>`).join('');
- $('legnote').textContent=S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
+ $('legnote').textContent=ASGON()?(S.view==='heat'?'Minutes to the assigned school. Places farther than this are not shaded.':'Each area has the color of its assigned school. A lighter color means a longer trip. Places farther than this are not shaded.'):S.view==='heat'?'Minutes to the nearest open school. Places farther than this are not shaded.':'Each area has the color of its nearest school. A lighter color means a longer trip. Places farther than this are not shaded.';
 }
 function counts(){const on=S.on[S.level],cnt={};schools().forEach(s=>{if(HIDE[s.id])return;const c=cnt[s.region]||(cnt[s.region]=[0,0]);if(!LOT[s.id])c[1]++;if(on[s.id])c[0]++});
  document.querySelectorAll('#list .rg').forEach(b=>{const[n,t]=cnt[b.dataset.rg]||[0,0];b.querySelector('.rgn').textContent=n===t?`${n} open`:`${n} open, ${t} today`})}
@@ -326,6 +340,14 @@ function schoolPopup(i){
  return h+`</table></div>`}
 function clearHome(){if(home&&home.m)map.removeLayer(home.m);home=null;$('q').value='';persist()}
 function setHome(ll,open,label){if(home&&home.m)map.removeLayer(home.m);home={lat:ll.lat,lng:ll.lng};if(label)home.label=label;$('q').value=label||'';const m=L.circleMarker(ll,{pane:'pins',radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1}).addTo(map).bindPopup(()=>popup(L.latLng(home.lat,home.lng)));Object.defineProperty(home,'m',{value:m,enumerable:false});m.on('popupopen',e=>{const b=e.popup.getElement()?.querySelector('.leaflet-popup-close-button');if(b)b.addEventListener('click',()=>{if(home&&home.m===m)clearHome()},{once:true})});if(open==='quiet')quietOpen(m);else if(open)m.openPopup();persist()}
+// smaller streets and paths: fetched the first time someone zooms in close
+let MINOR=null;const minorL=[];
+function minorZoom(){const z=map.getZoom();
+ if(z>=14&&!MINOR){MINOR='wait';fetch('streets.json').then(r=>r.json()).then(j=>{MINOR=j;const road=css('--road');
+  for(const c of ['0','1']){const lines=j.lines[c].map(f=>{let x=f[0],y=f[1];const o=[[j.lat0+y/1e5,j.lon0+x/1e5]];for(let i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];o.push([j.lat0+y/1e5,j.lon0+x/1e5])}return o});
+   minorL[+c]=L.polyline(lines,c==='0'?{pane:'minor',color:road,weight:1,opacity:.45,interactive:false}:{pane:'minor',color:road,weight:.8,opacity:.4,dashArray:'3 3',interactive:false})}
+  minorZoom()}).catch(()=>{MINOR=null})}
+ if(MINOR&&MINOR!=='wait')minorL.forEach((l,i)=>{const show=z>=(i?15:14);if(show&&!map.hasLayer(l))l.addTo(map);if(!show&&map.hasLayer(l))map.removeLayer(l)})}
 function basemap(){
  if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.layerGroup().addTo(map);
  const water=css('--water'),park=css('--park'),road=css('--road');
@@ -350,13 +372,14 @@ function fitDistrict(){const rg=new Set(),pts=[];for(const lv of ['elem','middle
  for(const lv of ['elem','middle'])M.levels[lv].schools.forEach(s=>{if(rg.has(s.region)&&!HIDE[s.id])pts.push([s.lat,s.lon])});map.fitBounds(pts.length?pts:[[45.43,-122.84],[45.63,-122.53]],{padding:[16,16],animate:false})}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
  if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
-function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;if(S.bnd!=='none'||S.view!=='heat'||!S.edges)$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a neighborhood ${S.level==='elem'?'K–5':'6–8'} school?`}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('asg').checked=S.asg;$('asg').disabled=S.bnd==='none';$('asgl').style.opacity=S.bnd==='none'?.5:1;$('asgh').textContent=S.bnd==='none'?'Show current or proposed boundaries to use this.':`Each place shows the trip to the school whose ${S.bnd} attendance area it is in, even if another school is closer.`;if(S.bnd!=='none'||S.view!=='heat'||!S.edges||S.asg)$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a neighborhood ${S.level==='elem'?'K–5':'6–8'} school?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
 async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 async function start(){
  const st=$('load');let got=0;const tick=()=>{st.textContent=`Loading map data… ${++got} of 7`};
- const [m,b]=await Promise.all([fetch('meta.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('basemap.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('boundaries.json').then(r=>r.json()).then(x=>(tick(),x))]).then(([a,b,c])=>(BD=c,[a,b]));M=m;B=b;
+ const [m,b]=await Promise.all([fetch('meta.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('basemap.json').then(r=>r.json()).then(x=>(tick(),x)),fetch('boundaries.json').then(r=>r.json()).then(x=>(tick(),x))]).then(([a,b,c])=>(BD=c,[a,b]));
+ fetch('assigned_extra.json').then(r=>r.json()).then(x=>{EXR=x;for(const k in EXM)delete EXM[k];if(ASGON()&&LAST)render()}).catch(()=>{});M=m;B=b;
  const N=M.grid.nr*M.grid.nc;
  await Promise.all(['elem','middle'].flatMap(lv=>['walk','bike'].map(async md=>{const u=await getBin(`${lv}_${md}.txt`);tick();const k=M.levels[lv].k;data[lv+'_'+md]={k,o:u.subarray(0,N*k),t:u.subarray(N*k)}})));
  applyPreset('p28');
@@ -365,12 +388,12 @@ async function start(){
  if(!HASHOK&&saved){for(const k of ['bnd','level','mode','view','edges','lim'])if(saved[k]!==undefined)S[k]=saved[k]}
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===lastHash||WROTE.has(h))return;if(readHash(location.hash)){setBtn();list();refresh();restore(true)}});
  map=L.map('map',{preferCanvas:true,minZoom:10,maxZoom:18,zoomSnap:.05,zoomDelta:1}).setView([45.525,-122.665],12);
- [['base',250],['heat',300],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650],['pinhot',660]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
+ [['base',250],['heat',300],['minor',390],['roads',400],['fwy',430],['edges',450],['bnd',460],['pins',650],['pinhot',660]].forEach(([n,z])=>{map.createPane(n).style.zIndex=z});
  map.getPane('heat').style.pointerEvents='none';map.getPane('edges').style.pointerEvents='none';map.getPane('bnd').style.pointerEvents='none';
  let popWas=false;map.on('preclick',()=>{popWas=!!map.getContainer().querySelector('.leaflet-popup')});
  map.attributionControl.addAttribution('© OpenStreetMap contributors');
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13);const z=map.getZoom();map.getContainer().classList.toggle('far3',z<11);map.getContainer().style.setProperty('--lfs',(z>=14?13:z>=13?12:z>=12?11:10)+'px');
-  if(pinLayer)pinLayer.eachLayer(m=>{if(!m.setRadius)return;m.setRadius(PR());if(m.options.fill!==false)m.setStyle({weight:PW()});const t=m.getTooltip();if(t){t.options.offset=L.point(PR(),0);t.update()}})};map.on('zoomend',zf);zf();
+  if(pinLayer)pinLayer.eachLayer(m=>{if(!m.setRadius)return;m.setRadius(PR());if(m.options.fill!==false)m.setStyle({weight:PW()});const t=m.getTooltip();if(t){t.options.offset=L.point(PR(),0);t.update()}})};map.on('zoomend',zf);zf();map.on('zoomend',minorZoom);
  {const g=M.grid,GB=L.latLngBounds([g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]);const lim=()=>map.setMinZoom(Math.max(9,map.getBoundsZoom(GB)));map.setMaxBounds(GB);map.options.maxBoundsViscosity=1;lim();map.on('resize',lim)}
  bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);if(BD.district){const ll=BD.district.map(([a,b])=>[b,a]);L.polyline(ll,{pane:'bnd',color:css('--bg'),weight:7,opacity:.6,interactive:false}).addTo(map);L.polyline(ll,{pane:'bnd',color:css('--bnd'),weight:3,opacity:.95,interactive:false}).addTo(map)}basemap();list();setBtn();refresh();
  fitDistrict();
@@ -386,7 +409,7 @@ const set=(k,v)=>()=>{S[k]=v;setBtn();if(k==='level'||k==='view'){list();refresh
 $('l-elem').onclick=set('level','elem');$('l-middle').onclick=set('level','middle');
 $('m-walk').onclick=set('mode','walk');$('m-bike').onclick=set('mode','bike');
 $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('b-current').onclick=set('bnd','current');$('b-proposed').onclick=set('bnd','proposed');$('v-near').onclick=set('view','near');
-$('edges').onchange=e=>{S.edges=e.target.checked;render()};
+$('edges').onchange=e=>{S.edges=e.target.checked;render()};$('asg').onchange=e=>{S.asg=e.target.checked;setBtn();render()};
 // light snap: values near a color boundary jump to it (zone scales with the gap between boundaries); keyboard steps one minute without snapping
 const snapLim=v=>{const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return v};
 let limKey=false;$('lim').addEventListener('keydown',()=>{limKey=true});$('lim').addEventListener('keyup',()=>{limKey=false});$('lim').addEventListener('blur',()=>{limKey=false});
@@ -409,7 +432,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
-$('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
+$('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,asg:false,lim:{walk:20,bike:20}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
  catch(e){m.textContent='Copy this link: '+url}};
