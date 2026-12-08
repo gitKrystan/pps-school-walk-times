@@ -25,10 +25,11 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
-- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school, `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools, and `j` / `e` show only Title I / DLI schools (other schools, and the places whose trip goes to them, are hidden).
+- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school, `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools in the neighborhood view, and `j` shows only Title I schools (other schools, and the places whose trip goes to them, are hidden). Older links with `e` open the DLI view.
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
+- `dl-1S`: optional. `1` opens the DLI view (`0` keeps the neighborhood view), then the language: `S` Spanish, `M` Mandarin, `J` Japanese, `R` Russian, `V` Vietnamese. A following `t…` lists DLI programs switched on or off from the scenario, three characters each: `e` or `m` for the grade level, then the school code.
 - `v-14-6po-hwg`: optional. Map zoom and center. In-between zooms are written with a `q` in hundredths, e.g. `q1335` is 13.35. Without this, the map fits the regions with changes in the full plan. A leading `n` on either number means it is negative (west of or south of the reference point).
 - `a-…`: optional. A pinned address, added when you search or click the map.
 
@@ -65,6 +66,7 @@ Metro, the regional government, publishes the [Safe Routes to School Walkshed An
 | `{elem,middle}_{walk,bike}.txt` | Base64 travel times: for each 100 m grid cell, the nearest few schools and minutes (half-minute steps). |
 | `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries plus the district border, and the address search index. |
 | `streets.json` | Smaller streets and paths, loaded only when someone zooms in close. |
+| `dli_{elem,middle}_{walk,bike}.txt` | Base64 of gzip: travel times from every grid cell to each DLI school (rows in the order of `dli` in `meta.json`), for the DLI view. Walks up to 75 minutes, bike rides up to 45. Loaded only when someone opens the DLI view. |
 | `assigned_extra.json` | Extra trip times for the "only show the trip to the assigned school" option. |
 | `arcgis/` | GeoJSON for desktop GIS: nearest-school areas, minute bands, schools and attendance boundaries. |
 | `scripts/` | The Python pipeline that built all of the above. |
@@ -125,5 +127,6 @@ Python 3.9+ with `osmnx`, `geopandas`, `networkx`, `scikit-learn` and `shapely` 
 5. `scripts/minor_streets.py streets.json` writes the smaller streets and paths shown when zoomed in.
 6. `scripts/build_boundaries.py` and `scripts/build_addresses.py` build the boundaries and address index.
 7. `scripts/export_city.py` writes the GeoJSON in `arcgis/`.
+8. `scripts/dli_times.py full_times.npz SITE_DIR` writes the `dli_*.txt` files from the full travel-time matrix that `analyze_city.py` saves, and adds the `dli` school order to `meta.json`.
 
 The scripts were run from a scratch directory, so input and output paths may need adjusting. School IDs in `school_codes.json` are permanent: never renumber them, because shared links depend on them.
