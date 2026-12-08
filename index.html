@@ -372,7 +372,7 @@ async function start(){
  const zf=()=>{map.getContainer().classList.toggle('far',map.getZoom()<14);map.getContainer().classList.toggle('far2',map.getZoom()<13);const z=map.getZoom();map.getContainer().classList.toggle('far3',z<11);map.getContainer().style.setProperty('--lfs',(z>=14?13:z>=13?12:z>=12?11:10)+'px');
   if(pinLayer)pinLayer.eachLayer(m=>{if(!m.setRadius)return;m.setRadius(PR());if(m.options.fill!==false)m.setStyle({weight:PW()});const t=m.getTooltip();if(t){t.options.offset=L.point(PR(),0);t.update()}})};map.on('zoomend',zf);zf();
  {const g=M.grid,GB=L.latLngBounds([g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]);const lim=()=>map.setMinZoom(Math.max(9,map.getBoundsZoom(GB)));map.setMaxBounds(GB);map.options.maxBoundsViscosity=1;lim();map.on('resize',lim)}
- bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);basemap();list();setBtn();refresh();
+ bndLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);edgeLayer=L.layerGroup().addTo(map);if(BD.district){const ll=BD.district.map(([a,b])=>[b,a]);L.polyline(ll,{pane:'bnd',color:css('--bg'),weight:7,opacity:.6,interactive:false}).addTo(map);L.polyline(ll,{pane:'bnd',color:css('--bnd'),weight:3,opacity:.95,interactive:false}).addTo(map)}basemap();list();setBtn();refresh();
  fitDistrict();
  if(matchMedia('(max-width:700px)').matches)$('trust').open=false;
  $('trust').addEventListener('toggle',()=>{if(!matchMedia('(max-width:700px)').matches)$('trust').open=true});
