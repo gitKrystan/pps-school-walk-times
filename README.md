@@ -25,7 +25,7 @@ Every setting is saved in the part of the link after the `#`, so you can share a
 
 How the link reads, using `#v2-kwhn1-20-20-p28-t0c-v-14-6po-hwg`:
 
-- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school, `r` draws 1-mile and 1.5-mile straight-line circles around open schools, `i` marks Title I schools, and `j` shades only Title I attendance areas.
+- `kwhn1`: grade level (`k` K–5, `m` 6–8), mode (`w` walk, `b` bike), map color (`h` minutes, `n` nearest school), boundaries (`n` hidden, `c` current, `p` proposed), and `1`/`0` for the lines where the nearest school changes. Then optional flags: `a` shows only the trip to the assigned school, `r` draws 1-mile and `o` 1.5-mile straight-line circles around open schools, `i` marks Title I schools, `d` marks dual language immersion (DLI) schools, and `j` / `e` show only Title I / DLI schools (other schools, and the places whose trip goes to them, are hidden).
 - `20-20`: how many minutes to shade for walking, then biking.
 - `p28`: starting scenario (`today`, `p27` fall 2027, `p28` fall 2028).
 - `t0c`: optional. Schools switched on or off from that scenario, as two-character codes from `scripts/school_codes.json` (`0c` is Buckman).
@@ -61,7 +61,7 @@ Metro, the regional government, publishes the [Safe Routes to School Walkshed An
 | Path | What it is |
 | --- | --- |
 | `index.html` | The whole map page (Leaflet, no build step). Open it through any static web server. |
-| `meta.json` | Grid definition and school list with permanent link codes. `t1` marks schools on [PPS's 2025–26 Title IA list](https://www.pps.net/departments/state-federal-programs/title-ia) (K-8 schools are marked for both grade levels; Lane MS is the Brentwood (Lane building) entry). |
+| `meta.json` | Grid definition and school list with permanent link codes. `t1` marks schools on [PPS's 2025–26 Title IA list](https://www.pps.net/departments/state-federal-programs/title-ia) (K-8 schools are marked for both grade levels; Lane MS is the Brentwood (Lane building) entry). DLI programs are in `index.html` (`DLI`), for today, fall 2027 and fall 2028, from [PPS's DLI feeder chart](https://www.pps.net/departments/dual-language/current-dli-programs) (Sept. 2025) and the superintendent's recommendation. |
 | `{elem,middle}_{walk,bike}.txt` | Base64 travel times: for each 100 m grid cell, the nearest few schools and minutes (half-minute steps). |
 | `basemap.json`, `boundaries.json`, `addresses.txt` | Self-drawn basemap, current and proposed attendance boundaries plus the district border, and the address search index. |
 | `streets.json` | Smaller streets and paths, loaded only when someone zooms in close. |
@@ -85,7 +85,6 @@ Then open <http://localhost:8000>.
 - Freeways and their ramps are not in the street network. Each square and each school connects only to a street on its own side of any freeway, rail line or shoreline.
 - People who walk are assumed to use stairs and to go both ways on a one-way street. People on bikes are assumed not to. The map does not include bike lanes that go against one-way traffic.
 - Your nearest school is not always your assigned school. Your attendance boundary sets your assigned school.
-- Changes to dual language immersion (DLI) programs are not on the map yet. I may add them soon.
 
 ## Figures in the notes to the school board
 
