@@ -59,6 +59,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .find input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg);color:var(--ink)}
 .find input:focus-visible{outline:2px solid var(--acc);outline-offset:0}
 #qres{display:flex;flex-direction:column;margin-top:4px}#qres button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}#qres button:hover,#qres button:focus-visible{background:var(--line)}
+.disp summary{cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);list-style:none}.disp summary::-webkit-details-marker{display:none}.disp summary::before{content:"▸ ";display:inline-block;width:1em}.disp[open] summary::before{content:"▾ "}.dispin{display:grid;gap:16px;margin-top:12px}
 .cap{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;max-width:1240px}
 .notes p,.notes li{font-size:15px;max-width:65ch}.notes p{margin:0 0 10px}.notes ul{padding-left:18px;margin:0}
@@ -101,11 +102,13 @@ a{color:var(--acc)}
  <aside class="rail">
   <div class="find"><label class="cap" for="q" style="display:block">Your address</label><input id="q" type="search" placeholder="Start typing, e.g. 2732 NE Fremont" autocomplete="off" enterkeyhint="search"><div id="qres"></div></div>
   <div><div class="row"><p class="cap">Which schools are open</p><span class="acts"><button id="reset" title="Back to the Fall 2028 plan, default settings, no pin">Reset</button><button id="share">Copy link</button></span></div><div class="seg" role="group" aria-label="Scenario"><button id="sc-today" aria-pressed="false">Today</button><button id="sc-p27" aria-pressed="false">Fall 2027</button><button id="sc-p28" aria-pressed="false">Fall 2028</button></div><p class="hint" id="scnote"></p><p class="hint" id="sharemsg" hidden></p></div>
-    <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
-  <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
-  <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
   <div><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
   <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p></div>
+  <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
+  <div><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div></div>
+  <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
+  <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
+  </div></details>
   <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Schools are in groups by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
  </aside>
@@ -319,7 +322,7 @@ function fitDistrict(){let a=180,b=-180,lo=90,hi=-90;for(const lv of ['elem','mi
  const c=(lo+hi)/2,pad=.008;map.fitBounds([[c,a-pad],[c,b+pad]],{animate:false});map.panTo([c+.004,(a+b)/2],{animate:false})}
 function restore(clear){if(!map)return;if(PVIEW)map.setView([PVIEW.lat,PVIEW.lng],PVIEW.z,{animate:false});else if(PEND)map.setView([PEND.lat,PEND.lng],15,{animate:false});
  if(PEND)setHome(L.latLng(PEND.lat,PEND.lng),'quiet',PEND.label);else if(clear&&home)clearHome()}
-function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a neighborhood ${S.level==='elem'?'K–5':'6–8'} school?`}
+function setBtn(){$('l-elem').setAttribute('aria-selected',S.level==='elem');$('l-middle').setAttribute('aria-selected',S.level==='middle');for(const[k,v]of [['m-walk',S.mode==='walk'],['m-bike',S.mode==='bike'],['v-heat',S.view==='heat'],['v-near',S.view==='near'],['b-none',S.bnd==='none'],['b-current',S.bnd==='current'],['b-proposed',S.bnd==='proposed']])$(k).setAttribute('aria-pressed',v);$('edges').checked=S.edges;if(S.bnd!=='none'||S.view!=='heat'||!S.edges)$('disp').open=true;$('h1').textContent=`How far is the ${S.mode==='walk'?'walk':'bike ride'} to a neighborhood ${S.level==='elem'?'K–5':'6–8'} school?`}
 function defaults(lv){M.levels[lv].schools.forEach(s=>S.on[lv][s.id]=!!s.on)}
 
 async function getBin(name){const r=await fetch(name);if(!r.ok)throw new Error(name+' '+r.status);const s=atob((await r.text()).replace(/\s/g,''));const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
@@ -359,7 +362,7 @@ $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){S.on
 $('list').addEventListener('click',e=>{const t=e.target,on=S.on[S.level];
  if(t.dataset.solo){schools().forEach(s=>on[s.id]=s.id===t.dataset.solo);list();refresh()}});
 for(const n of ['today','p27','p28'])$('sc-'+n).onclick=()=>{applyPreset(n);list();refresh()};
-$('reset').onclick=()=>{map.closePopup();Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:15,bike:15}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
+$('reset').onclick=()=>{map.closePopup();$('disp').open=false;Object.assign(S,{bnd:'none',view:'heat',edges:true,lim:{walk:15,bike:15}});applyPreset('p28');if(home)clearHome();$('qres').innerHTML='';$('sharemsg').hidden=true;setBtn();list();refresh();fitDistrict();writeHash()};
 $('share').onclick=async()=>{const url=(/github\.io$/.test(location.hostname)?location.origin+location.pathname:ART)+'#'+hashOf(),m=$('sharemsg');m.hidden=false;
  try{await navigator.clipboard.writeText(url);m.textContent='Copied. The link opens this exact view, with your pin.'}
  catch(e){m.textContent='Copy this link: '+url}};
