@@ -103,8 +103,7 @@ a{color:var(--acc)}
   <div><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div></div>
   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
   <div><label class="t" for="lim"><span>Shade up to</span><span id="limv"></span></label><input id="lim" type="range" min="2" max="60" step="1"></div>
-  <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p>
-  <p class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><svg width="34" height="12" aria-hidden="true" style="flex:none"><line x1="0" y1="6" x2="34" y2="6" stroke="var(--fwycase)" stroke-width="9"/><line x1="0" y1="6" x2="34" y2="6" stroke="var(--fwy)" stroke-width="5.5"/></svg><span>Freeway: cross only at bridges and underpasses</span></p></div>
+  <div><div class="legend" id="leg"></div><p class="hint" id="legnote" style="margin-top:6px"></p></div>
   <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it.</p>
   <div id="list"></div></div>
  </aside>
@@ -113,7 +112,7 @@ a{color:var(--acc)}
  <div><h2>How the times work</h2>
  <p>The district is cut into 330-foot squares. Each one is routed along OpenStreetMap's streets, sidewalks, paths and bridges to every school nearby, and colored by the trip to the nearest school that's switched on.</p>
  <p>Walking is 2.8 mph. Biking is 8.7 mph on quiet streets, 8 on paths, 7.5 on busy streets with a bike lane and 5.6 on busy streets without one. The slower speeds stand in for traffic stress. Crossing a busy street adds the delays in the table.</p>
- <p>Freeways and their ramps are walls. You get across only where a bridge or underpass goes over or under them.</p>
+ <p>Freeways and their ramps are like walls. You get across only where a bridge or underpass goes over or under them.</p>
  <p>Walkers can take stairs and go either way on a one-way street. Bikes can't, so the lines between schools shift when you switch modes. Contraflow bike lanes aren't included. Times are for the trip to school.</p></div>
  <div><h2>Delay for crossing a street</h2>
  <table class="m"><tr><th>Street</th><th>Signal</th><th>Crosswalk</th><th>Neither</th></tr>
