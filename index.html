@@ -109,9 +109,10 @@ a{color:var(--acc)}
   <div class="scale"><label class="t" for="lim"><span>Show times up to</span><span id="limv"></span></label><div class="sl"><div class="bar" id="leg"></div><div id="dim"></div><input id="lim" type="range" min="1" max="60" step="1"></div><div id="ticks"></div><p class="hint" id="legnote" style="margin-top:4px"></p></div>
   <details class="disp" id="disp"><summary>Map display settings</summary><div class="dispin">
   <div class="dg"><p class="cap">Attendance boundaries</p><div class="seg" role="group" aria-label="Attendance boundaries"><button id="b-none" aria-pressed="true">Hide</button><button id="b-current" aria-pressed="false">Current</button><button id="b-proposed" aria-pressed="false">Proposed</button></div>
+   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label>
    <label class="chk" id="asgl"><input type="checkbox" id="asg"> Only show the trip to the assigned school</label><p class="hint ind" id="asgh"></p></div>
   <div class="dg"><p class="cap">Color the map by</p><div class="seg" role="group" aria-label="Map view"><button id="v-heat" aria-pressed="true">Minutes</button><button id="v-near" aria-pressed="false">Nearest school</button></div>
-   <label class="chk"><input type="checkbox" id="edges" checked> Lines where the nearest school changes</label></div>
+</div>
   <div class="dg"><p class="cap">School programs</p>
    <label class="chk"><input type="checkbox" id="t1m"><span class="sw" style="border-color:var(--t1)" aria-hidden="true"></span>Mark Title I schools</label>
    <label class="chk"><input type="checkbox" id="dlm"><span class="sw" style="border-color:var(--dli)" aria-hidden="true"></span>Mark dual language immersion (DLI) schools</label>
