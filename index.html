@@ -123,7 +123,7 @@ a{color:var(--acc)}
   <div class="dg"><p class="cap">Straight-line distance</p>
    <label class="chk"><input type="checkbox" id="rad"><span class="ln" aria-hidden="true"></span>1 mile from each open school</label>
    <label class="chk"><input type="checkbox" id="rad2"><span class="ln dash" aria-hidden="true"></span>1.5 miles from each open school</label>
-   <p class="hint">PPS planning documents use these distances. Compare them with the real trip times: the marks under the “Show times up to” slider are 1 and 1½ miles of travel at the map’s walking speed (2.4 mph) or biking speed (8 mph).</p></div>
+   <p class="hint">PPS planning documents use these distances. Compare them with the real trip times: the marks under the “Show times up to” slider are about 1 and 1½ miles of travel at the map’s walking speed (2.4 mph) or biking speed (8 mph). Waits to cross busy streets count as time, so the route covered can be a little shorter.</p></div>
   </div></details>
   <div><p class="cap">Schools</p><p class="hint" style="margin:2px 0 8px">Uncheck a school to see the map without it. Schools are in groups by high school region, as in PPS's regional summaries.</p>
   <div id="list"></div></div>
@@ -367,7 +367,7 @@ function assigned(ll,key){const f=BD[key].find(([n,rings])=>inPoly(ll.lat,ll.lng
 function legend(){
  const bands=BANDS[S.mode],mx=S.mode==='walk'?60:45,mn=1,lim=S.lim[S.mode],at=v=>(Math.max(v,mn)-mn)/(mx-mn)*100;
  $('lim').max=mx;$('lim').value=lim;const mk=MI(S.mode).find(x=>x[0]===lim);$('limv').textContent=fmtMin(lim)+(mk?` · ${mk[1]} ${S.mode==='walk'?'walk':'ride'}`:'');
- $('mi').innerHTML=MI(S.mode).map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===lim}" style="left:${at(v)}%" title="${l} at ${MPH[S.mode]} mph is about ${fmtMin(v)}">${l}</button>`).join('');
+ $('mi').innerHTML=MI(S.mode).map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===lim}" style="left:${at(v)}%" title="${l.slice(1)} at ${MPH[S.mode]} mph is about ${fmtMin(v)}. Waits to cross busy streets count as time, so the route covered can be a little shorter.">${l}</button>`).join('');
  let prev=0;const stops=bands.map((b,i)=>{const a=at(prev),z=at(b);prev=b;return `${RAMP[i]} ${a}% ${z}%`}).join(',');
  $('leg').style.background=S.view==='heat'?`linear-gradient(to right,${stops})`:`linear-gradient(to right,var(--ink),var(--line))`;
  $('dim').style.left=`calc(8px + (100% - 16px) * ${at(lim)/100})`;
@@ -517,7 +517,7 @@ $('v-heat').onclick=set('view','heat');$('b-none').onclick=set('bnd','none');$('
 $('edges').onchange=e=>{S.edges=e.target.checked;render()};$('asg').onchange=e=>{S.asg=e.target.checked;setBtn();render()};$('rad').onchange=e=>{S.rad=e.target.checked;render()};$('rad2').onchange=e=>{S.rad2=e.target.checked;render()};$('ppl').onchange=e=>{S.ppl=e.target.checked;render()};$('t1m').onchange=e=>{S.t1m=e.target.checked;list();pins();render()};$('dlm').onchange=e=>{S.dlm=e.target.checked;list();pins();render()};for(const f of ['all','t1'])$('f-'+f).onclick=()=>{S.foc=f;setBtn();list();pins();render()};
 // light snap: values near a color boundary jump to it (zone scales with the gap between boundaries); keyboard steps one minute without snapping
 // 1 and 1.5 miles of travel at the model's speeds (scripts/analyze.py), rounded down to the half minute the travel times are stored in
-const MPH={walk:2.4,bike:8},MI=md=>[[1,'1 mi'],[1.5,'1½ mi']].map(([d,l])=>[Math.floor(d/MPH[md]*120)/2,l]);
+const MPH={walk:2.4,bike:8},MI=md=>[[1,'~1 mi'],[1.5,'~1½ mi']].map(([d,l])=>[Math.floor(d/MPH[md]*120)/2,l]);
 const fmtMin=v=>(v%1?Math.floor(v)+'½':v)+' min';
 const snapLim=v=>{for(const[m]of MI(S.mode))if(Math.abs(v-m)<=(S.mode==='walk'?1.5:.75))return m;const B=BANDS[S.mode];for(let i=0;i<B.length;i++){const b=B[i],gap=Math.min(b-(B[i-1]||0),(B[i+1]??Infinity)-b),thr=gap>=10?2:gap>=5?1:0;if(Math.abs(b-v)<=thr)return b}return Math.round(v)};
 let limKey=false;$('lim').addEventListener('keydown',e=>{limKey=true;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;e.preventDefault();
