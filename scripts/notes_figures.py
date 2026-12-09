@@ -198,3 +198,64 @@ for i in who:
     school = own_school(i, 'proposed')
     later += bool(school) and can_walk(i, [hubs[school['region']]])
 print(f'   {100 * now / len(who):.0f}% -> {100 * later / len(who):.0f}%')
+
+
+def miles(i, school):
+    """Straight-line miles from an address to a school (same flat-earth factors as section 3)."""
+    lat, lon = addresses[i]
+    return ((69.05 * (lat - school['lat'])) ** 2 + (48.5 * (lon - school['lon'])) ** 2) ** 0.5
+
+
+print('\n7. Same distance two ways, assigned school (today -> plan)')
+# Straight line: within 1 mile (K-5) or 1.5 miles (6-8) of the assigned school.
+# Walk: within the map's "~1 mi" / "~1.5 mi" slider marks, i.e. that distance at 2.4 mph: 25 / 37.5 minutes.
+# Counts addresses inside an attendance area of that grade level (current boundaries today, proposed in the plan).
+for level, grades, radius, limit in (('elem', 'K-5', 1.0, 25), ('middle', '6-8', 1.5, 37.5)):
+    cols = []
+    for when in ('current', 'proposed'):
+        who, school = [], {}
+        for i, name in enumerate(AREA[level, when]):
+            k = school_index(level, name) if name else -1
+            if k >= 0:
+                who.append(i)
+                school[i] = SCHOOLS[level][k]
+        line = 100 * sum(miles(i, school[i]) <= radius for i in who) / len(who)
+        cols.append((line, share(T[level, 'walk', when], who, limit)))
+    print(f'   {grades}: within {radius:g} mi straight line {cols[0][0]:.0f}% -> {cols[1][0]:.0f}%; '
+          f'within {limit:g} min walk {cols[0][1]:.0f}% -> {cols[1][1]:.0f}%')
+
+
+def minutes_to_nearest(level, mode, is_open):
+    """Per address: minutes to the nearest open school, from the same stored nearest-school lists as the map."""
+    k = meta['levels'][level]['k']
+    raw = base64.b64decode((ROOT / f'{level}_{mode}.txt').read_text())
+    order, times = raw[:CELLS * k], raw[CELLS * k:]
+    out = []
+    for c in cells:
+        best = None
+        if c is not None:
+            for j in range(k):
+                s = order[c * k + j]
+                if s != 255 and is_open[SCHOOLS[level][s]['id']]:
+                    best = times[c * k + j] if best is None else min(best, times[c * k + j])
+        out.append(None if best is None else best / 2)
+    return out
+
+
+plan_open = {s['id']: bool(s['on']) for s in SCHOOLS['elem']}  # fall 2028
+near_plan = minutes_to_nearest('elem', 'walk', plan_open)
+
+print('\n8. Combined Irvington / Beverly Cleary K-5 in the Fernwood building (the plan) or the Irvington building')
+# Share within a 20-minute walk of the NEAREST open K-5 school, fall 2028, by CURRENT K-5 attendance area.
+# "Irvington building": the plan with Irvington open and the Beverly Cleary K-5 (Fernwood building) closed.
+near_irv = minutes_to_nearest('elem', 'walk', {**plan_open, 'irvington': True, 'cleary': False})
+for label, names in (('Irvington area', {'Irvington'}), ('Beverly Cleary area', {'Beverly Cleary'}),
+                     ('both areas', {'Irvington', 'Beverly Cleary'})):
+    who = [i for i, n in enumerate(AREA['elem', 'current']) if n in names]
+    print(f'   {label:20s} Fernwood {share(near_plan, who):.0f}% -> Irvington {share(near_irv, who):.0f}%')
+
+print('\n9. K-5 in the plan: assigned school more than a 20-minute walk, but another open school within 20')
+far = [i for i, n in enumerate(AREA['elem', 'proposed'])
+       if n and school_index('elem', n) >= 0 and not (T['elem', 'walk', 'proposed'][i] is not None and T['elem', 'walk', 'proposed'][i] <= 20)]
+closer = sum(near_plan[i] is not None and near_plan[i] <= 20 for i in far)
+print(f'   {closer:,} addresses (of {len(far):,} more than 20 minutes from the assigned school)')

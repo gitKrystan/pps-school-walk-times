@@ -106,6 +106,9 @@ It needs Python 3.9 or later and no other packages. It prints:
 4. How many Creston-area addresses are across SE Powell Boulevard from their school.
 5. The share within a 20-minute walk for areas whose current school is Title I, and for other areas.
 6. The share within a 20-minute walk of a K-5 Spanish immersion program that the address can use.
+7. The same distance two ways, to the assigned school: within 1 mile (K-5) or 1.5 miles (6-8) in a straight line, and within a 25- or 37.5-minute walk (that distance at the map's 2.4 mph, the slider's ~1 mi and ~1½ mi marks).
+8. For the combined Irvington / Beverly Cleary K-5: the share of the current Irvington and Beverly Cleary areas within a 20-minute walk of the nearest open K-5, with the school in the Fernwood building (the plan) or the Irvington building.
+9. In the plan, how many K-5 addresses are more than a 20-minute walk from their assigned school but within 20 minutes of another open K-5.
 
 The shares count OpenStreetMap street addresses, not students or homes. Figures that the notes cite from PPS documents are not in this script.
 
