@@ -338,7 +338,8 @@ function render(){syncOn();queueMicrotask(livePopups);
  ctx.putImageData(img,0,0);
  const bounds=[[g.lat0,g.lon0],[g.lat0+g.nr*g.dlat,g.lon0+g.nc*g.dlon]];
  if(overlay)overlay.setUrl(c.toDataURL());else overlay=L.imageOverlay(c.toDataURL(),bounds,{pane:'heat',opacity:.78}).addTo(map);
- let nearE=near;if(ASGON()||DASG()){nearE=new Int16Array(N).fill(-1);for(let idx=0;idx<N;idx++)nearE[idx]=best(idx,true)[1]}
+ // popups' “nearest” figures use the true nearest school, also when the map shows only the assigned school
+ let nearE=near,minsE=mins;if(ASGON()||DASG()){nearE=new Int16Array(N).fill(-1);minsE=new Uint8Array(N).fill(255);for(let idx=0;idx<N;idx++){const[m,k]=best(idx,true);nearE[idx]=k;if(k>=0)minsE[idx]=m}}LAST.nn=nearE;LAST.nm=minsE;
  edges(nearE,FM);drawBnd();radii();legend();persist();
  if(recol&&S.view==='near'){list();pins()}
 }
@@ -422,7 +423,7 @@ const pinRows=(s,i)=>{const gg=M.grid,r=Math.floor((home.lat-gg.lat0)/gg.dlat),q
  return ['walk','bike'].map(md=>`<tr><td>From your pin: ${md}</td><td class="n">${ff(ok?schTime(i,idx,md,null):null)}</td></tr>`).join('')};
 function areaStats(rings,i){const g=M.grid;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const r of rings)for(const[x,y]of r){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
  const r0=Math.max(0,Math.floor((y0-g.lat0)/g.dlat)),r1=Math.min(g.nr-1,Math.floor((y1-g.lat0)/g.dlat)),q0=Math.max(0,Math.floor((x0-g.lon0)/g.dlon)),q1=Math.min(g.nc-1,Math.floor((x1-g.lon0)/g.dlon));
- let tot=0,mine=0;for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++){if(!inPoly(g.lat0+(r+.5)*g.dlat,g.lon0+(q+.5)*g.dlon,rings))continue;const k=r*g.nc+q;if(LAST.near[k]<0)continue;tot++;if(LAST.near[k]===i)mine++}
+ let tot=0,mine=0;for(let r=r0;r<=r1;r++)for(let q=q0;q<=q1;q++){if(!inPoly(g.lat0+(r+.5)*g.dlat,g.lon0+(q+.5)*g.dlon,rings))continue;const k=r*g.nc+q;if(LAST.nn[k]<0)continue;tot++;if(LAST.nn[k]===i)mine++}
  return tot?mine/tot:null}
 function closedPopup(i){const s=schools()[i],t=TAGS[S.level][s.id],closed=t&&t[1]==='close';
  const inner=popup(L.latLng(s.lat,s.lon)).replace(/^<div class="pop">/,'').replace(/<\/div>$/,'');
@@ -430,7 +431,7 @@ function closedPopup(i){const s=schools()[i],t=TAGS[S.level][s.id],closed=t&&t[1
  return `<div class="pop"><b style="font-size:15px">${esc(s.name)}</b><span class="tag t-${closed?'close':'lottery'}">${closed?'Closed in this scenario':'Switched off'}</span>${!closed&&dliOf(s)?`<span class="tag t-dli">${dliName(dliOf(s))}</span><p class="hint" style="margin:4px 0 0">This school has no neighborhood attendance area in this scenario, so it starts switched off. Check it in the school list to shade the trips to it.</p>`:''}<p class="hint" style="margin:4px 0 6px">Times from this building to the open schools:</p>${inner}</div>`}
 function schoolPopup(i){
  const s=schools()[i],t=TAGS[S.level][s.id],g=M.grid,cell=(g.dlat*111.32)*(g.dlon*111.32*Math.cos(45.53*Math.PI/180)),lv=S.level==='elem'?'K–5':'6–8';
- let all=0,within=0;if(LAST){const lim=S.lim[S.mode]*2;for(let k=0;k<LAST.near.length;k++)if(LAST.near[k]===i){all++;if(LAST.mins[k]<=lim)within++}}
+ let all=0,within=0;if(LAST){const lim=S.lim[S.mode]*2;for(let k=0;k<LAST.nn.length;k++)if(LAST.nn[k]===i){all++;if(LAST.nm[k]<=lim)within++}}
  const SQ=0.386102,sqmi=km=>km<0.013?'—':(km*SQ).toFixed(1)+' sq mi',pct=v=>Math.round(v*100)+'%';
  const on=ONC[s.id],md=S.mode==='walk'?'walking':'biking';
  if(DLIM()){let h=`<div class="pop"><b style="font-size:15px">${esc(s.name)}</b><span class="tag t-dli">${dliName(dliAt(S.level,s.id,LASTSC)||S.lang)}</span>${dliTag(s)}`;if(dliNote(s))h+=`<p class="hint" style="margin:4px 0 0">${esc(dliNote(s))}</p>`;
